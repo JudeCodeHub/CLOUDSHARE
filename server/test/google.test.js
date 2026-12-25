@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { startTestServer } from "./helpers.js";
+
+let server;
+let profile;
+const realFetch = globalThis.fetch;
+
+before(async () => {
+  // Answers instead of Google
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith("https://oauth2.googleapis.com"))
+      return realFetch(url, options);
+    const payload = Buffer.from(JSON.stringify(profile)).toString("base64url");
+    return Response.json({ id_token: `header.${payload}.signature` });
+  };
+  server = await startTestServer("google");
+});
+after(() => {
+  globalThis.fetch = realFetch;
+  return server?.stop();
+});
+
+const googleUser = (sub, email, extra) => ({
+  iss: "https://accounts.google.com",
+  aud: "test-client",
+  sub,
+  email,
+  email_verified: true,
+  name: "Google User",
+  ...extra,
+});
+
+const visit = (path, cookie = "") =>
+  fetch(server.baseUrl + path, { redirect: "manual", headers: { cookie } });
+
+const loginWithGoogle = async (user, { from = "/", changeState } = {}) => {
+  profile = user;
+  const start = await visit(
+    `/api/auth/google?from=${encodeURIComponent(from)}`,
+  );
+  const cookie = start.headers.getSetCookie()[0].split(";")[0];
+  const google = new URL(start.headers.get("location"));
+  const state = changeState ? "other" : google.searchParams.get("state");
+  const end = await visit(
+    `/api/auth/google/callback?code=abc&state=${state}`,
+    cookie,
+  );
+  const session = end.headers
+    .getSetCookie()
+    .find((c) => c.startsWith("cloudshare_session="));
+  const client = server.createClient();
+  if (session) client.setCookie(session.split(";")[0]);
+  const location = new URL(end.headers.get("location"));
+  return {
+    client,
+    session,
+    location,
+    page: location.pathname + location.search,
+  };
+};
+
+test("a new person gets an account, and the same one next time", async () => {
+  const user = googleUser("new-1", "new@gmail.com");
+  const first = await loginWithGoogle(user, { from: "/trash" });
+  assert.equal(first.page, "/trash");
+  const me = (await first.client.get("/api/auth/me")).data.user;
+  assert.equal(me.email, "new@gmail.com");
+  assert.equal(me.has_password, false);
+
+  const second = await loginWithGoogle({ ...user, email: "moved@gmail.com" });
+  assert.equal((await second.client.get("/api/auth/me")).data.user.id, me.id);
+});
+
+test("someone without a password can't log in with one until it is set", async () => {
+  const { client } = await loginWithGoogle(googleUser("pw-1", "pw@gmail.com"));
+  const login = (password) =>
+    server
+      .createClient()
+      .post("/api/auth/login", { email: "pw@gmail.com", password });
+  assert.equal((await login("no user has this password")).status, 401);
+
+  const set = (body) => client.post("/api/auth/password", body);
+  assert.equal((await set({ new_password: "first-password" })).status, 200);
+  assert.equal((await login("first-password")).status, 200);
+  assert.equal((await client.get("/api/auth/me")).data.user.has_password, true);
+  // From now on the current password is needed
+  assert.equal((await set({ new_password: "other-password" })).status, 400);
+});
+
+test("an existing account is connected, without its old password", async () => {
+  const old = await server.createUser();
+  await server.pool.query("UPDATE users SET email = $2 WHERE id = $1", [
+    old.id,
+    "Same@gmail.com",
+  ]);
+  const { client, page } = await loginWithGoogle(
+    googleUser("same-1", "same@gmail.com"),
+  );
+  assert.equal(page, "/login?google=linked");
+  assert.equal((await client.get("/api/auth/me")).data.user.id, old.id);
+  assert.equal((await old.get("/api/auth/me")).status, 401);
+  const login = await server.createClient().post("/api/auth/login", {
+    email: "same@gmail.com",
+    password: "correct-password",
+  });
+  assert.equal(login.status, 401);
+});
+
+test("an address that Google doesn't manage isn't connected", async () => {
+  const old = await server.createUser();
+  const { page, session } = await loginWithGoogle(
+    googleUser("other-1", old.email),
+  );
+  assert.equal(page, "/login?google=use_password");
+  assert.equal(session, undefined);
+  assert.equal((await old.get("/api/auth/me")).status, 200);
+});
+
+test("logins that can't be trusted are refused", async () => {
+  const user = googleUser("bad-1", "bad@gmail.com");
+  const attempts = [
+    [user, { changeState: true }],
+    [{ ...user, email_verified: false }],
+    [{ ...user, aud: "another-app" }],
+  ];
+  for (const attempt of attempts) {
+    const { page, session } = await loginWithGoogle(...attempt);
+    assert.equal(page, "/login?google=failed");
+    assert.equal(session, undefined);
+  }
+});
+
+test("the login never sends people to another site", async () => {
+  const user = googleUser("safe-1", "safe@gmail.com");
+  for (const from of [
+    "https://evil.example",
+    "//evil.example",
+    "/\\evil.example",
+  ]) {
+    const { location } = await loginWithGoogle(user, { from });
+    assert.equal(location.href, "http://localhost:5173/");
+  }
+});

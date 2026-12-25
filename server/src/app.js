@@ -5,6 +5,7 @@ import { env, features } from "./config/env.js";
 import { query } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { allowClient, securityHeaders } from "./middleware/security.js";
+import { googleRouter } from "./modules/auth/googleRoutes.js";
 import { resetRouter } from "./modules/auth/resetRoutes.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { requireAuth } from "./modules/auth/sessions.js";
@@ -32,7 +33,7 @@ app.get("/api/health", async (_req, res) => {
   res.json({ status: "ok" });
 });
 app.get("/api/features", (_req, res) => res.json(features));
-app.use("/api/auth", authRouter, resetRouter);
+app.use("/api/auth", authRouter, resetRouter, googleRouter);
 app.use("/api/shares", publicSharesRouter);
 app.use("/api/requests", publicRequestsRouter);
 

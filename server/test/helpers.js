@@ -22,6 +22,9 @@ Object.assign(process.env, {
   AUTH_RATE_LIMIT: "5",
   // Never real services: the tests that need them answer the calls themselves
   RESEND_API_KEY: "test-key",
+  CLIENT_URL: "http://localhost:5173",
+  GOOGLE_CLIENT_ID: "test-client",
+  GOOGLE_CLIENT_SECRET: "test-secret",
   // Lets each test user have its own address, and so its own rate limit
   TRUST_PROXY: "1",
 });
