@@ -123,12 +123,6 @@ const FileRequests = () => {
 
   return (
     <>
-      <PageHeader
-        icon={InboxIcon}
-        title="File Requests"
-        description="Collect files from people without an account"
-        action={requests?.length > 0 && newButton}
-      />
       {renderContent()}
       {form && (
         <RequestModal

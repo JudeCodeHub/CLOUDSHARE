@@ -138,26 +138,6 @@ const Trash = () => {
 
   return (
     <>
-      <PageHeader
-        icon={Trash2Icon}
-        danger
-        title="Trash"
-        description="Items in trash are soft deleted"
-        action={
-          trash &&
-          !isEmpty && (
-            <Button
-              variant="danger"
-              size="sm"
-              icon={Trash2Icon}
-              disabled={isBusy}
-              onClick={() => setToDelete({ all: true })}
-            >
-              Empty Trash
-            </Button>
-          )
-        }
-      />
       {renderContent()}
       <ConfirmDialog
         isOpen={!!toDelete}
