@@ -15,7 +15,12 @@ import SendFiles from "./pages/SendFiles";
 const App = () => {
   return (
     <>
-      <Toaster position="bottom-right" />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          className: "bg-raised! text-slate-900! border border-slate-200",
+        }}
+      />
 
       <Routes>
         <Route path="/login" element={<Login mode="login" />} />

@@ -15,7 +15,7 @@ const SearchBox = () => {
         onChange={(e) => setSearchQuery(e.target.value)}
         placeholder="Search files and folders..."
         aria-label="Search files and folders"
-        className="w-full bg-slate-100 border border-slate-200 focus:bg-white focus:border-green-600 focus:ring-1 focus:ring-green-600 rounded-xl text-sm text-slate-900 placeholder-slate-400 pl-10 pr-4 py-2 transition outline-none"
+        className="w-full bg-slate-100 border border-slate-200 focus:bg-surface focus:border-green-600 focus:ring-1 focus:ring-green-600 rounded-xl text-sm text-slate-900 placeholder-slate-400 pl-10 pr-4 py-2 transition outline-none"
       />
       {searchQuery && (
         <button
