@@ -6,8 +6,8 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 
-const CreateFolderModal = ({ isOpen, onClose }) => {
-  const { currentFolderId, fetchDriveContent } = useApp();
+const CreateFolderModal = ({ folderId, isOpen, onClose }) => {
+  const { fetchDriveContent } = useApp();
   const [name, setName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -26,12 +26,12 @@ const CreateFolderModal = ({ isOpen, onClose }) => {
     try {
       await api.post("/api/folders", {
         name: trimmedName,
-        parent_id: currentFolderId,
+        parent_id: folderId,
       });
       toast.success("Folder created");
       setName("");
       onClose();
-      fetchDriveContent(currentFolderId);
+      fetchDriveContent(folderId);
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to create folder"));
     } finally {

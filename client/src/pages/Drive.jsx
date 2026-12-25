@@ -8,9 +8,11 @@ import { useApp } from "../context/AppContext";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useThumbnailRefresh } from "../hooks/useThumbnailRefresh";
 import Breadcrumbs from "../components/drive/Breadcrumbs";
+import CreateFolderModal from "../components/drive/CreateFolderModal";
 import FileCard from "../components/drive/FileCard";
 import FolderCard from "../components/drive/FolderCard";
 import MoveModal from "../components/drive/MoveModal";
+import NewItemMenu from "../components/drive/NewItemMenu";
 import PreviewModal from "../components/drive/PreviewModal";
 import RenameModal from "../components/drive/RenameModal";
 import ShareModal from "../components/drive/ShareModal";
@@ -37,7 +39,6 @@ const Drive = () => {
     files,
     breadcrumbs,
     fetchDriveContent,
-    setCurrentFolder,
     searchQuery,
     setSearchQuery,
     uploadFiles,
@@ -46,6 +47,7 @@ const Drive = () => {
   // Which folder the last finished fetch was for, and whether it succeeded
   const [loaded, setLoaded] = useState(null);
   const [modal, setModal] = useState(null); // { type, kind, item }
+  const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const isReady = loaded?.folderId === folderId;
   const isSearching = searchQuery.trim() !== "";
   usePageTitle(breadcrumbs.at(-1).name);
@@ -67,9 +69,6 @@ const Drive = () => {
   }, [folderId, fetchDriveContent, searchQuery]);
 
   useThumbnailRefresh(files, folderId, fetchDriveContent);
-
-  // On other pages, new items go to My Drive rather than the last open folder
-  useEffect(() => () => setCurrentFolder(null), [setCurrentFolder]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop: (accepted) => uploadFiles(accepted, folderId),
@@ -174,9 +173,9 @@ const Drive = () => {
       >
         <input {...getInputProps()} />
 
-        <div className="mt-3 mb-6">
+        <div className="flex items-center justify-between gap-4 min-h-9 mt-3 mb-6">
           {isSearching ? (
-            <p className="text-sm text-slate-500">
+            <p className="min-w-0 truncate text-sm text-slate-500">
               Search results for{" "}
               <span className="font-medium text-slate-900">
                 {searchQuery.trim()}
@@ -184,6 +183,12 @@ const Drive = () => {
             </p>
           ) : (
             isReady && loaded.ok && <Breadcrumbs items={breadcrumbs} />
+          )}
+          {isReady && loaded.ok && (
+            <NewItemMenu
+              folderId={folderId}
+              onCreateFolder={() => setIsCreateFolderOpen(true)}
+            />
           )}
         </div>
 
@@ -199,6 +204,11 @@ const Drive = () => {
         )}
       </div>
 
+      <CreateFolderModal
+        folderId={folderId}
+        isOpen={isCreateFolderOpen}
+        onClose={() => setIsCreateFolderOpen(false)}
+      />
       {ActiveModal && (
         <ActiveModal
           item={modal.item}
