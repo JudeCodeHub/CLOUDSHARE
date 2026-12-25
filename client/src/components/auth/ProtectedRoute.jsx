@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Spinner } from "../ui/Spinner";
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useApp();
+  const { isAuthenticated, isLoading, didLogOut } = useApp();
   const location = useLocation();
 
   if (isLoading) {
@@ -18,7 +18,9 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    // After an expired session, logging in returns to the same page
+    const state = didLogOut ? null : { from: location.pathname };
+    return <Navigate to="/login" state={state} replace />;
   }
   return children ? <>{children}</> : <Outlet />;
 };
