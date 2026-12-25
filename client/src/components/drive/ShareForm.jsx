@@ -1,15 +1,26 @@
 import { useState } from "react";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, DownloadIcon, EyeIcon } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
   ExpirySelect,
   getInitialExpiry,
   toExpiryDate,
 } from "../ui/ExpirySelect";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
 import SharePasswordField from "./SharePasswordField";
 
 const LIMITS = [1, 5, 10, 25];
+
+const PERMISSIONS = [
+  { value: "download", label: "View and download", icon: DownloadIcon },
+  { value: "view", label: "View only", icon: EyeIcon },
+];
+
+const toLimitOption = (limit) => ({
+  value: limit,
+  label: limit === 1 ? "1 download (one-time link)" : `${limit} downloads`,
+});
 
 // The settings of a share link: a new one, or an existing one when share is set
 const ShareForm = ({ kind, share, isSaving, onSubmit, onCancel }) => {
@@ -48,19 +59,17 @@ const ShareForm = ({ kind, share, isSaving, onSubmit, onCancel }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Select
+      <SegmentedControl
         label="Anyone with the link can"
+        options={PERMISSIONS}
         value={permission}
-        onChange={(e) => setPermission(e.target.value)}
-      >
-        <option value="download">View and download</option>
-        <option value="view">View only</option>
-      </Select>
+        onChange={setPermission}
+      />
       <ExpirySelect
         label="Link expires"
         currentDate={share?.expires_at}
         value={expiry}
-        onChange={(e) => setExpiry(e.target.value)}
+        onChange={setExpiry}
       />
 
       <button
@@ -88,21 +97,16 @@ const ShareForm = ({ kind, share, isSaving, onSubmit, onCancel }) => {
             <Select
               label="Download limit"
               value={limit}
-              onChange={(e) =>
-                setLimit(e.target.value && Number(e.target.value))
-              }
+              options={[
+                { value: "", label: "No limit" },
+                ...limits.map(toLimitOption),
+              ]}
+              onChange={setLimit}
               hint={
                 limit !== "" &&
                 "Visitors won't see a preview, because it could be saved without counting."
               }
-            >
-              <option value="">No limit</option>
-              {limits.map((n) => (
-                <option key={n} value={n}>
-                  {n === 1 ? "1 download (one-time link)" : `${n} downloads`}
-                </option>
-              ))}
-            </Select>
+            />
           )}
         </div>
       )}

@@ -95,7 +95,7 @@ const RequestModal = ({ request, onClose, onSaved }) => {
             placeholder="Please send your essay as a PDF."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full resize-none bg-white border border-slate-300 focus:border-[#27c45e] focus:ring-1 focus:ring-[#27c45e] rounded-xl text-sm font-normal text-slate-900 placeholder-slate-400 px-3.5 py-2.5 outline-none transition"
+            className="w-full resize-none bg-surface border border-slate-300 focus:border-brand focus:ring-1 focus:ring-brand rounded-xl text-sm font-normal text-slate-900 placeholder-slate-400 px-3.5 py-2.5 outline-none transition"
           />
         </label>
         <ExpirySelect
@@ -103,7 +103,7 @@ const RequestModal = ({ request, onClose, onSaved }) => {
           neverLabel="No deadline"
           currentDate={request?.expires_at}
           value={expiry}
-          onChange={(e) => setExpiry(e.target.value)}
+          onChange={setExpiry}
         />
         <div className="flex items-center justify-end gap-3 pt-2">
           <Button variant="ghost" onClick={onClose} disabled={isSaving}>
