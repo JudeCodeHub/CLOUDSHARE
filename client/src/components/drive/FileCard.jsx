@@ -3,7 +3,7 @@ import { ItemDropdown } from "../ui/ItemDropdown";
 import FileThumbnail from "./FileThumbnail";
 
 const FileCard = ({ file, onPreview, ...actions }) => (
-  <div className="group relative p-3 bg-white border border-slate-200 hover:border-green-400 rounded-2xl transition-colors">
+  <div className="group relative p-3 bg-surface border border-slate-200 hover:border-green-400 rounded-2xl transition-colors">
     <FileThumbnail
       file={file}
       className="h-32 rounded-xl"

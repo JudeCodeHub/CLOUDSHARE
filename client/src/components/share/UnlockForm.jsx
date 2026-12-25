@@ -25,7 +25,7 @@ const UnlockForm = ({ token, onUnlock }) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-sm p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl animate-fade-in"
+      className="w-full max-w-sm p-6 sm:p-8 bg-surface border border-slate-200 rounded-3xl animate-fade-in"
     >
       <div className="size-12 mx-auto mb-4 rounded-xl bg-green-50 border border-green-100 flex items-center justify-center text-green-600">
         <LockIcon className="size-6" />

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 const Breadcrumbs = ({ items }) => (
   <nav
     aria-label="Breadcrumb"
-    className="inline-flex max-w-full flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm"
+    className="inline-flex max-w-full flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-surface border border-slate-200 rounded-lg text-sm"
   >
     {items.map((crumb, index) => {
       const isLast = index === items.length - 1;

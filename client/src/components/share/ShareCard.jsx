@@ -13,7 +13,7 @@ const ShareCard = ({ share, onRevoke }) => {
   const isExpired = expiresAt && new Date(expiresAt) <= new Date();
 
   return (
-    <div className="p-4 bg-white border border-slate-200 rounded-2xl">
+    <div className="p-4 bg-surface border border-slate-200 rounded-2xl">
       <div className="flex items-center gap-2.5">
         {share.resource_type === "folder" ? (
           <FolderIcon className="size-6 shrink-0 text-green-600" />

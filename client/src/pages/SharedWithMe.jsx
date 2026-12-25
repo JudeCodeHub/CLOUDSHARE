@@ -87,7 +87,7 @@ const SharedWithMe = () => {
       );
 
     return (
-      <div className="w-full max-w-2xl p-5 sm:p-8 bg-white border border-slate-200 rounded-3xl animate-fade-in">
+      <div className="w-full max-w-2xl p-5 sm:p-8 bg-surface border border-slate-200 rounded-3xl animate-fade-in">
         <div className="flex items-center gap-3 mb-6">
           <div className="size-10.5 shrink-0 rounded-xl bg-green-50 border border-green-100 flex items-center justify-center">
             {isFolder ? (
