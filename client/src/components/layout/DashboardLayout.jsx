@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
-import UploadProgress from "./UploadProgress";
+import UploadPanel from "../upload/UploadPanel";
 
 const DashboardLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -16,7 +16,7 @@ const DashboardLayout = () => {
           <Outlet />
         </main>
       </div>
-      <UploadProgress />
+      <UploadPanel />
     </div>
   );
 };

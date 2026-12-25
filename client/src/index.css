@@ -150,6 +150,10 @@
   --cloud-loader-time: 1s;
 }
 
+.cloud-loader-paused * {
+  animation-play-state: paused !important;
+}
+
 .cloud-loader-cloud {
   fill: var(--color-green-500);
 }

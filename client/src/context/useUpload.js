@@ -1,57 +1,66 @@
-import { useState } from "react";
-import { toast } from "react-hot-toast";
-import { pluralizeFiles } from "../assets/assets";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import api from "../config/api";
-import { showError } from "./showError";
+import { describeError } from "./showError";
+import { createUploadQueue, isUnfinished } from "./uploadQueue";
 
-const hasSpaceFor = (files, user) => {
-  const uploadSize = files.reduce((sum, file) => sum + file.size, 0);
-  return uploadSize <= user.storage_limit - user.storage_used;
-};
+const REFRESH_DELAY_MS = 500;
 
-const toFormData = (files, folderId) => {
+const send = ({ file, folderId }, { signal, onProgress }) => {
   const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
+  formData.append("files", file);
   if (folderId) formData.append("folder_id", folderId);
-  return formData;
+  return api.post("/api/files/upload", formData, {
+    signal,
+    onUploadProgress: ({ loaded, total }) => {
+      if (total) onProgress(loaded / total);
+    },
+  });
 };
 
-export const useUpload = ({ user, onUploaded }) => {
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadName, setUploadName] = useState("");
+export const uploadQueue = createUploadQueue({
+  send,
+  describeError: (error) => describeError(error, "Failed to upload"),
+});
 
-  const uploadFiles = async (files, folderId = null) => {
-    if (files.length === 0 || isUploading) return;
-    if (!hasSpaceFor(files, user)) {
-      toast.error("Not enough storage space for this upload");
-      return;
-    }
+export const useUploads = () =>
+  useSyncExternalStore(uploadQueue.subscribe, uploadQueue.getItems);
 
-    setUploadProgress(0);
-    setUploadName(
-      files.length === 1 ? files[0].name : pluralizeFiles(files.length),
-    );
-    setIsUploading(true);
-    try {
-      await api.post("/api/files/upload", toFormData(files, folderId), {
-        onUploadProgress: ({ loaded, total }) => {
-          // 100% only after the server has saved the files
-          if (total)
-            setUploadProgress(Math.min(99, Math.round((loaded / total) * 100)));
-        },
-      });
-      setUploadProgress(100);
-      toast.success(
-        files.length === 1 ? "File uploaded" : `${files.length} files uploaded`,
-      );
-      await onUploaded(folderId);
-    } catch (error) {
-      showError(error, "Failed to upload files");
-    } finally {
-      setIsUploading(false);
-    }
+export const useUpload = ({ user, refreshUser }) => {
+  const savedCount = useSyncExternalStore(
+    uploadQueue.subscribe,
+    uploadQueue.getSavedCount,
+  );
+  // Goes up after files were saved, so the open folder knows when to reload
+  const [uploadVersion, setUploadVersion] = useState(0);
+  const refreshTimer = useRef(null);
+
+  // Many small files can finish together, so they share one refresh
+  useEffect(() => {
+    if (savedCount === 0 || refreshTimer.current) return;
+    refreshTimer.current = setTimeout(() => {
+      refreshTimer.current = null;
+      setUploadVersion((version) => version + 1);
+      refreshUser();
+    }, REFRESH_DELAY_MS);
+  }, [savedCount, refreshUser]);
+
+  // Uploads never continue after a logout
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) uploadQueue.clear();
+  }, [userId]);
+
+  const uploadFiles = (files, folderId = null) => {
+    if (files.length === 0) return;
+    const pendingSize = uploadQueue
+      .getItems()
+      .filter(isUnfinished)
+      .reduce((sum, item) => sum + item.size, 0);
+    uploadQueue.add(files, {
+      folderId,
+      freeSpace: user.storage_limit - user.storage_used - pendingSize,
+    });
   };
 
-  return { isUploading, uploadProgress, uploadName, uploadFiles };
+  return { uploadFiles, uploadVersion };
 };

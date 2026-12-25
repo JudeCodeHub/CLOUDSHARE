@@ -12,8 +12,7 @@ export const AppProvider = ({ children }) => {
   const drive = useDrive(auth.isAuthenticated);
   const upload = useUpload({
     user: auth.user,
-    onUploaded: (folderId) =>
-      Promise.all([auth.refreshUser(), drive.fetchDriveContent(folderId)]),
+    refreshUser: auth.refreshUser,
   });
 
   const logout = async () => {

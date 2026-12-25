@@ -6,7 +6,7 @@ import { Dropdown, DropdownItem } from "../ui/Dropdown";
 
 // Adds files and folders to the folder that is open
 const NewItemMenu = ({ folderId, onCreateFolder }) => {
-  const { isUploading, uploadFiles } = useApp();
+  const { uploadFiles } = useApp();
   const fileInputRef = useRef(null);
 
   const handleFilesSelected = (e) => {
@@ -26,11 +26,7 @@ const NewItemMenu = ({ folderId, onCreateFolder }) => {
         className="hidden"
       />
       <Dropdown
-        trigger={
-          <Button icon={PlusIcon} disabled={isUploading}>
-            New Item
-          </Button>
-        }
+        trigger={<Button icon={PlusIcon}>New Item</Button>}
         className="w-40"
       >
         <DropdownItem
