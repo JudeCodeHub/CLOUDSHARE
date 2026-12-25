@@ -3,9 +3,8 @@ import { FolderPlusIcon, HardDriveUploadIcon, PlusIcon } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { Dropdown, DropdownItem } from "../ui/Dropdown";
 
-const NewItemMenu = ({ onCreateFolder }) => {
-  const { currentFolderId, isUploading, uploadProgress, uploadFiles } =
-    useApp();
+const NewItemMenu = ({ onCreateFolder, onUpload }) => {
+  const { currentFolderId, isUploading, uploadFiles } = useApp();
   const fileInputRef = useRef(null);
 
   const handleFilesSelected = (e) => {
@@ -13,6 +12,7 @@ const NewItemMenu = ({ onCreateFolder }) => {
     // Reset so picking the same file again still fires onChange
     e.target.value = "";
     uploadFiles(selected, currentFolderId);
+    onUpload();
   };
 
   return (
@@ -29,12 +29,10 @@ const NewItemMenu = ({ onCreateFolder }) => {
           <button
             type="button"
             disabled={isUploading}
-            className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-semibold text-sm rounded-lg transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-green-500 hover:bg-green-600 dark:bg-brand dark:hover:bg-brand-hover text-white font-semibold text-sm rounded-lg transition-all disabled:opacity-50 cursor-pointer"
           >
             <PlusIcon className="size-5" />
-            <span>
-              {isUploading ? `Uploading ${uploadProgress}%` : "New Item"}
-            </span>
+            <span>New Item</span>
           </button>
         }
         align="left"

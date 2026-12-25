@@ -36,13 +36,13 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
     <>
       {isMobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-black/30 dark:bg-black/60 backdrop-blur-xs md:hidden"
           onClick={close}
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 bottom-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-300 md:translate-x-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed top-0 left-0 bottom-0 z-40 w-64 bg-surface border-r border-slate-200 flex flex-col transition-transform duration-300 md:translate-x-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-200">
           <img src="/logo.svg" alt="Logo" className="size-12" />
@@ -57,6 +57,7 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
         </div>
 
         <NewItemMenu
+          onUpload={close}
           onCreateFolder={() => {
             close();
             onCreateFolderClick();

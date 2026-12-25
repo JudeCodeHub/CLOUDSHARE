@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import CreateFolderModal from "./CreateFolderModal";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import UploadProgress from "./UploadProgress";
 
 const DashboardLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -21,6 +22,7 @@ const DashboardLayout = () => {
           <Outlet />
         </main>
       </div>
+      <UploadProgress />
       <CreateFolderModal
         isOpen={isCreateFolderOpen}
         onClose={() => setIsCreateFolderOpen(false)}

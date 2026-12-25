@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
+import { pluralizeFiles } from "../assets/assets";
 import api from "../config/api";
 import { showError } from "./showError";
 
@@ -18,6 +19,7 @@ const toFormData = (files, folderId) => {
 export const useUpload = ({ user, onUploaded }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadName, setUploadName] = useState("");
 
   const uploadFiles = async (files, folderId = null) => {
     if (files.length === 0 || isUploading) return;
@@ -27,13 +29,19 @@ export const useUpload = ({ user, onUploaded }) => {
     }
 
     setUploadProgress(0);
+    setUploadName(
+      files.length === 1 ? files[0].name : pluralizeFiles(files.length),
+    );
     setIsUploading(true);
     try {
       await api.post("/api/files/upload", toFormData(files, folderId), {
         onUploadProgress: ({ loaded, total }) => {
-          if (total) setUploadProgress(Math.round((loaded / total) * 100));
+          // 100% only after the server has saved the files
+          if (total)
+            setUploadProgress(Math.min(99, Math.round((loaded / total) * 100)));
         },
       });
+      setUploadProgress(100);
       toast.success(
         files.length === 1 ? "File uploaded" : `${files.length} files uploaded`,
       );
@@ -45,5 +53,5 @@ export const useUpload = ({ user, onUploaded }) => {
     }
   };
 
-  return { isUploading, uploadProgress, uploadFiles };
+  return { isUploading, uploadProgress, uploadName, uploadFiles };
 };
