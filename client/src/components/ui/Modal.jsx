@@ -1,6 +1,16 @@
+import { useEffect } from "react";
 import { XIcon } from "lucide-react";
 
 export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-md" }) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") onClose();
+        };
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     return (
@@ -14,8 +24,8 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-md" 
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-                    <h3 className="text-base font-medium text-slate-900">{title}</h3>
-                    <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <h3 className="text-base font-medium text-slate-900 truncate">{title}</h3>
+                    <button type="button" aria-label="Close" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
                         <XIcon className="size-5" />
                     </button>
                 </div>

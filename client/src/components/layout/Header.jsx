@@ -11,7 +11,7 @@ const Header = ({ onMobileMenuToggle }) => {
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
       {/* left section */}
-      <div className="flex items-center gap-3 flex-1 max-w-xl">
+      <div className="flex items-center gap-3 flex-1">
         <button
           type="button"
           onClick={onMobileMenuToggle}

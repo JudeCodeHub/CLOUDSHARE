@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { toast } from "react-hot-toast";
 import api from "../config/api";
@@ -33,7 +34,7 @@ export const AppProvider = ({ children }) => {
 
   //Filter and Sort
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("name");
+  const [sortBy, setSortBy] = useState("name_asc");
 
   //Refresh User profile and storage status
   const refreshUser = useCallback(async () => {
@@ -91,45 +92,102 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const isAuthenticated = !!user;
+  const latestFetchId = useRef(0);
+
+  // Resolves to true on success, false on failure, or undefined if a newer fetch
+  // replaced this one. Pass the folder to load (null = My Drive). It is an argument rather than a
+  // dependency so that loading a folder never changes this function's identity.
   const fetchDriveContent = useCallback(
     async (
-      folderId = currentFolder?.id,
+      folderId = null,
       search = searchQuery,
       sort = sortBy,
     ) => {
-      if (!user) return;
+      if (!isAuthenticated) return;
+      const fetchId = ++latestFetchId.current;
       setIsDriveLoading(true);
       try {
         const parentParam = folderId || "null";
+        const query = search.trim();
+        // A search covers the whole drive; otherwise list the current folder
+        const folderParams = query
+          ? { search: query }
+          : { parent_id: parentParam };
+        folderParams.sort = sort;
+        const fileParams = query
+          ? { search: query, sort }
+          : { folder_id: parentParam, sort };
         const [folderRes, fileRes, detailRes] = await Promise.all([
-          api.get("/api/folders", {
-            params: { parent_id: parentParam },
-          }),
-          api.get("/api/files", {
-            params: { folder_id: parentParam, search, sort },
-          }),
+          api.get("/api/folders", { params: folderParams }),
+          api.get("/api/files", { params: fileParams }),
           folderId
             ? api.get(`/api/folders/${folderId}`)
-            : Promise.resolve({
-                data: { folder: null, breadcrumbs: ROOT_BREADCRUMB },
-              }),
+            : Promise.resolve({ data: { folder: null } }),
         ]);
+        // Ignore a slow response once a newer request has started
+        if (fetchId !== latestFetchId.current) return;
         setFolders(folderRes.data.folders || []);
         setFiles(fileRes.data.files || []);
-        setBreadcrumbs(detailRes.data.breadcrumbs || ROOT_BREADCRUMB);
-        if (folderId && detailRes.data.folder) {
-          setCurrentFolder(detailRes.data.folder);
-        } else if (!folderId) {
-          setCurrentFolder(null);
-        }
+        // The API returns only the ancestors, so add My Drive and the folder itself
+        const { folder, breadcrumbs: ancestors = [] } = detailRes.data;
+        setBreadcrumbs(
+          folder
+            ? [
+                ...ROOT_BREADCRUMB,
+                ...ancestors,
+                { id: folder.id, name: folder.name },
+              ]
+            : ROOT_BREADCRUMB,
+        );
+        setCurrentFolder(folder);
+        return true;
       } catch (error) {
+        if (fetchId !== latestFetchId.current) return;
         toast.error(getErrMsg(error, "Failed to fetch drive content"));
+        return false;
       } finally {
-        setIsDriveLoading(false);
+        if (fetchId === latestFetchId.current) setIsDriveLoading(false);
       }
     },
-    [user, currentFolder, searchQuery, sortBy],
+    [isAuthenticated, searchQuery, sortBy],
   );
+
+  //Upload files into a folder (null = My Drive)
+  const uploadFiles = async (selected, folderId = null) => {
+    if (selected.length === 0 || isUploading) return;
+
+    const totalSize = selected.reduce((acc, file) => acc + file.size, 0);
+    const freeSpace = Number(user.storage_limit) - Number(user.storage_used);
+    if (totalSize > freeSpace) {
+      toast.error("Not enough storage space for this upload");
+      return;
+    }
+
+    const formData = new FormData();
+    selected.forEach((file) => formData.append("files", file));
+    if (folderId) formData.append("folder_id", folderId);
+
+    setUploadProgress(0);
+    setIsUploading(true);
+    try {
+      await api.post("/api/files/upload", formData, {
+        onUploadProgress: ({ loaded, total }) => {
+          if (total) setUploadProgress(Math.round((loaded / total) * 100));
+        },
+      });
+      toast.success(
+        selected.length === 1
+          ? "File uploaded"
+          : `${selected.length} files uploaded`,
+      );
+      await Promise.all([refreshUser(), fetchDriveContent(folderId)]);
+    } catch (error) {
+      toast.error(getErrMsg(error, "Failed to upload files"));
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const value = {
     user,
@@ -138,11 +196,10 @@ export const AppProvider = ({ children }) => {
     register,
     logout,
     isLoading,
-    isAuthenticated: !!user,
+    isAuthenticated,
     isUploading,
-    setIsUploading,
     uploadProgress,
-    setUploadProgress,
+    uploadFiles,
     refreshUser,
     currentFolder,
     setCurrentFolder,
