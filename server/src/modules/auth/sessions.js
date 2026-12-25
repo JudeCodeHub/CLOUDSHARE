@@ -6,8 +6,7 @@ import { HttpError } from "../../lib/errors.js";
 const COOKIE_NAME = "cloudshare_session";
 const LIFETIME_MS = env.SESSION_DAYS * 24 * 60 * 60 * 1000;
 
-// JavaScript can't read the cookie, and other sites can't send it with a
-// POST, PATCH or DELETE request
+// Hidden from JavaScript, and not sent with changes made from other sites
 const cookieOptions = {
   httpOnly: true,
   sameSite: "lax",
@@ -15,7 +14,7 @@ const cookieOptions = {
   path: "/",
 };
 
-const hashToken = (token) => createHash("sha256").update(token).digest();
+export const hashToken = (token) => createHash("sha256").update(token).digest();
 
 export const startSession = async (res, userId) => {
   const token = randomBytes(32).toString("base64url");
@@ -35,6 +34,12 @@ export const endSession = async (req, res) => {
   }
   res.clearCookie(COOKIE_NAME, cookieOptions);
 };
+
+export const endOtherSessions = (req) =>
+  query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [
+    req.userId,
+    hashToken(req.cookies[COOKIE_NAME]),
+  ]);
 
 // Lets the request through only with a valid session, and sets req.userId
 export const requireAuth = async (req, _res, next) => {
