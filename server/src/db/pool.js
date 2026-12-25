@@ -31,9 +31,7 @@ export const withTransaction = async (fn) => {
   }
 };
 
-// Runs a transaction that is the only one changing this user's drive. That keeps
-// the storage limit exact, and stops parallel requests from putting items into a
-// folder being deleted or moving two folders into each other.
+// Only one transaction per user at a time, which keeps limits and folders correct
 export const withUserLock = (userId, fn) =>
   withTransaction(async (client) => {
     const { rowCount } = await client.query(

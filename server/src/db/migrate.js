@@ -3,8 +3,7 @@ import { withTransaction } from "./pool.js";
 
 const directory = new URL("./migrations/", import.meta.url);
 
-// Applies the SQL files that have not run yet, in file name order. Everything is
-// one transaction, so a failing migration leaves the database unchanged.
+// Applies new SQL files in one transaction, so a failure changes nothing
 export const migrate = () =>
   withTransaction(async (client) => {
     // Makes a second process wait instead of running the same migration
