@@ -2,9 +2,10 @@ import { MenuIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import SearchBox from "./SearchBox";
 import SortMenu from "./SortMenu";
+import ThemeToggle from "./ThemeToggle";
 
 const Header = ({ onMobileMenuToggle }) => (
-  <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
+  <header className="sticky top-0 z-30 h-16 bg-surface/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
     <div className="flex items-center gap-3 flex-1">
       <button
         type="button"
@@ -18,6 +19,7 @@ const Header = ({ onMobileMenuToggle }) => (
     </div>
     <div className="flex items-center gap-2">
       <SortMenu />
+      <ThemeToggle />
       <AccountMenu />
     </div>
   </header>
