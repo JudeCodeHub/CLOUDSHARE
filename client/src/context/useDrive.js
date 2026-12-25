@@ -36,6 +36,8 @@ export const useDrive = (isAuthenticated) => {
   const [files, setFiles] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("name_asc");
+  // Goes up when the open page has to load its items again
+  const [reloadCount, setReloadCount] = useState(0);
   const latestFetchId = useRef(0);
 
   // Resolves to whether it worked, or undefined if a newer fetch replaced it
@@ -65,6 +67,8 @@ export const useDrive = (isAuthenticated) => {
     folders,
     files,
     fetchDriveContent,
+    reloadCount,
+    reloadItems: () => setReloadCount((count) => count + 1),
     searchQuery,
     setSearchQuery,
     sortBy,

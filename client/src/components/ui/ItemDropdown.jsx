@@ -10,6 +10,9 @@ import { Dropdown, DropdownItem } from "./Dropdown";
 
 export function ItemDropdown({
   item,
+  isAlwaysVisible = false,
+  align,
+  prefersUp = false,
   onPreview,
   onShare,
   onRename,
@@ -19,11 +22,13 @@ export function ItemDropdown({
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <Dropdown
+        align={align}
+        prefersUp={prefersUp}
         trigger={
           <button
             type="button"
             aria-label={`Actions for ${item.name}`}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 transition-opacity"
+            className={`p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 ${isAlwaysVisible ? "transition" : "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 transition-opacity"}`}
           >
             <MoreVerticalIcon className="size-4" />
           </button>
@@ -44,7 +49,7 @@ export function ItemDropdown({
           Move to...
         </DropdownItem>
         <DropdownItem icon={Trash2Icon} danger onClick={() => onDelete(item)}>
-          Delete
+          Move to trash
         </DropdownItem>
       </Dropdown>
     </div>

@@ -12,7 +12,7 @@ const DashboardLayout = () => {
       <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
       <div className="md:pl-64 flex flex-col flex-1">
         <Header onMobileMenuToggle={() => setIsMobileOpen(!isMobileOpen)} />
-        <main className="flex-1 p-4 md:p-6 overflow-y-auto">
+        <main className="flex-1 p-4 md:p-6">
           <Outlet />
         </main>
       </div>

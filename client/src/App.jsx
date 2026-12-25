@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
+import { useApp } from "./context/AppContext";
 import Login from "./pages/Login";
 import Drive from "./pages/Drive";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -12,14 +13,31 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import SendFiles from "./pages/SendFiles";
 
+const TOAST_STYLE = "text-white! font-semibold";
+
+const TOAST_OPTIONS = {
+  success: {
+    className: `${TOAST_STYLE} bg-brand!`,
+    iconTheme: { primary: "#ffffff", secondary: "var(--color-brand)" },
+  },
+  error: {
+    className: `${TOAST_STYLE} bg-danger!`,
+    iconTheme: { primary: "#ffffff", secondary: "var(--color-danger)" },
+  },
+};
+
 const App = () => {
+  const { isAuthenticated } = useApp();
+
   return (
     <>
       <Toaster
-        position="bottom-left"
-        toastOptions={{
-          className: "bg-raised! text-slate-900! border border-slate-200",
-        }}
+        position="top-center"
+        // Below the top bar, so the search stays usable
+        containerStyle={{ top: 76 }}
+        // Centered over the content, without the sidebar
+        containerClassName={isAuthenticated ? "md:left-64!" : ""}
+        toastOptions={TOAST_OPTIONS}
       />
 
       <Routes>
