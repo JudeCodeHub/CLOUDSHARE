@@ -4,7 +4,9 @@ import { Input } from "../components/ui/Input";
 import { UserIcon, MailIcon, LockIcon } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { useApp } from "../context/AppContext";
+import { GoogleButton } from "../components/auth/GoogleButton";
 import AuthLayout from "../components/auth/AuthLayout";
+import { useGoogleResult } from "../hooks/useGoogleResult";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 const Login = ({ mode = "login" }) => {
@@ -12,6 +14,7 @@ const Login = ({ mode = "login" }) => {
   const location = useLocation();
   const { login, register, isAuthenticated, features } = useApp();
   usePageTitle(isRegister ? "Create account" : "Sign in");
+  useGoogleResult();
 
   const [form, setForm] = useState({
     name: "",
@@ -104,6 +107,16 @@ const Login = ({ mode = "login" }) => {
           </span>
         </Button>
       </form>
+      {features?.google_login && (
+        <>
+          <div className="flex items-center gap-3 text-sm text-zinc-500">
+            <span className="flex-1 h-px bg-zinc-200" />
+            or
+            <span className="flex-1 h-px bg-zinc-200" />
+          </div>
+          <GoogleButton from={location.state?.from} />
+        </>
+      )}
       <div className="text-md text-zinc-500 text-center pt-1">
         {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
         <Link

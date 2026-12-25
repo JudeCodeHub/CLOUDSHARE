@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
 import api, { getErrorMessage } from "../../config/api";
+import { useApp } from "../../context/AppContext";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 
 const ChangePasswordModal = ({ onClose }) => {
+  const { user, refreshUser } = useApp();
+  // People who signed up with Google have no password yet
+  const [hasPassword] = useState(user.has_password);
+  const title = hasPassword ? "Change password" : "Set a password";
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [error, setError] = useState("");
@@ -17,10 +22,13 @@ const ChangePasswordModal = ({ onClose }) => {
     setIsSaving(true);
     try {
       await api.post("/api/auth/password", {
-        current_password: current,
+        current_password: hasPassword ? current : undefined,
         new_password: next,
       });
-      toast.success("Password changed. Other devices were logged out.");
+      toast.success(
+        `Password ${hasPassword ? "changed" : "set"}. Other devices were logged out.`,
+      );
+      refreshUser();
       onClose();
     } catch (err) {
       setError(getErrorMessage(err, "Failed to change password"));
@@ -29,17 +37,19 @@ const ChangePasswordModal = ({ onClose }) => {
   };
 
   return (
-    <Modal isOpen onClose={onClose} title="Change password">
+    <Modal isOpen onClose={onClose} title={title}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          autoFocus
-          required
-        />
+        {hasPassword && (
+          <Input
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            autoFocus
+            required
+          />
+        )}
         <Input
           label="New password (at least 8 characters)"
           type="password"
@@ -59,7 +69,7 @@ const ChangePasswordModal = ({ onClose }) => {
             Cancel
           </Button>
           <Button type="submit" isLoading={isSaving}>
-            Change password
+            {title}
           </Button>
         </div>
       </form>
