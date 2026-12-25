@@ -33,10 +33,10 @@ export function Input({
           required={required}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full bg-white border ${
+          className={`w-full bg-surface border ${
             error
               ? "border-red-500 focus:ring-red-500"
-              : "border-slate-300 focus:border-[#27c45e] focus:ring-[#27c45e]"
+              : "border-slate-300 focus:border-brand focus:ring-brand"
           } rounded-xl text-slate-900 placeholder-slate-400 text-sm ${
             Icon ? "pl-10" : "pl-3.5"
           } pr-3.5 py-2.5 transition duration-150 focus:outline-none focus:ring-1 ${className}`}
