@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
-import api from "../../config/api";
+import api, { getErrorMessage } from "../../config/api";
 import { useApp } from "../../context/AppContext";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -33,7 +33,7 @@ const CreateFolderModal = ({ isOpen, onClose }) => {
       onClose();
       fetchDriveContent(currentFolderId);
     } catch (error) {
-      toast.error(error?.response?.data?.error || "Failed to create folder");
+      toast.error(getErrorMessage(error, "Failed to create folder"));
     } finally {
       setIsSaving(false);
     }
