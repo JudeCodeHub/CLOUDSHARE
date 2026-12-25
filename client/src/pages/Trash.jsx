@@ -14,7 +14,7 @@ import { SectionLabel } from "../components/ui/SectionLabel";
 import { Loader } from "../components/ui/Loader";
 
 const Trash = () => {
-  const { searchQuery, sortBy, refreshUser } = useApp();
+  const { searchQuery, sortBy, refreshUser, reloadCount } = useApp();
   usePageTitle("Trash");
   const [trash, setTrash] = useState(null); // { folders, files }
   const [hasError, setHasError] = useState(false);
@@ -32,7 +32,7 @@ const Trash = () => {
 
   useEffect(() => {
     loadTrash();
-  }, []);
+  }, [reloadCount]);
 
   const runAction = async (request, successMsg, errorMsg) => {
     setIsBusy(true);
