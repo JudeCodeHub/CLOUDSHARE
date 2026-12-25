@@ -36,9 +36,8 @@ const loginBody = z.object({
 });
 
 const passwordBody = z.object({
-  current_password: z
-    .string("Current password is required")
-    .min(1, "Current password is required"),
+  // Left out by people who only used Google so far
+  current_password: z.string().optional(),
   new_password: newPassword,
 });
 
@@ -101,8 +100,15 @@ authRouter.post(
       "SELECT password_hash FROM users WHERE id = $1",
       [req.userId],
     );
+    const { password_hash } = rows[0];
+    if (password_hash && !current_password) {
+      throw new HttpError(400, "Current password is required");
+    }
     // Not 401, which would mean that the session has ended
-    if (!(await verifyPassword(current_password, rows[0].password_hash))) {
+    if (
+      password_hash &&
+      !(await verifyPassword(current_password, password_hash))
+    ) {
       throw new HttpError(400, "Current password is incorrect");
     }
     await query(

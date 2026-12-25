@@ -25,5 +25,6 @@ export const verifyPassword = async (password, hash) => {
     password,
     hash ?? (await unknownUserHash),
   );
-  return matches && hash !== undefined;
+  // People who only use Google have no hash
+  return matches && !!hash;
 };
