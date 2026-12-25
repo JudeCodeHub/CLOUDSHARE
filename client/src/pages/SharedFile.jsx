@@ -1,101 +1,21 @@
 import { useEffect, useState } from "react";
-import { format } from "date-fns";
-import {
-  CopyIcon,
-  ExternalLinkIcon,
-  FolderIcon,
-  LinkIcon,
-  SearchIcon,
-  Trash2Icon,
-  UsersIcon,
-} from "lucide-react";
+import { LinkIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { copyShareLink, filterAndSort, getFileIcon } from "../assets/assets";
-import api from "../config/api";
+import { filterAndSort } from "../assets/assets";
+import api, { getErrorMessage } from "../config/api";
 import { useApp } from "../context/AppContext";
+import { usePageTitle } from "../hooks/usePageTitle";
+import ShareCard from "../components/share/ShareCard";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Spinner } from "../components/ui/Spinner";
-
-const formatDate = (date) => format(new Date(date), "MMM d, yyyy");
-
-const Detail = ({ label, children }) => (
-  <p>
-    {label}: <span className="font-medium text-slate-900">{children}</span>
-  </p>
-);
-
-const ShareCard = ({ share, onRevoke }) => {
-  const { resource, permission, expires_at: expiresAt } = share;
-  const isExpired = expiresAt && new Date(expiresAt) <= new Date();
-
-  return (
-    <div className="p-4 bg-white border border-slate-200 rounded-2xl">
-      <div className="flex items-center gap-2.5">
-        {share.resource_type === "folder" ? (
-          <FolderIcon className="size-6 shrink-0 text-green-600" />
-        ) : (
-          <span className="shrink-0">{getFileIcon(resource.mime_type)}</span>
-        )}
-        <h2
-          title={resource.name}
-          className="flex-1 min-w-0 truncate text-sm font-semibold text-slate-900"
-        >
-          {resource.name}
-        </h2>
-        <button
-          type="button"
-          aria-label={`Revoke link for ${resource.name}`}
-          title="Revoke link"
-          onClick={() => onRevoke(share)}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
-        >
-          <Trash2Icon className="size-4" />
-        </button>
-      </div>
-
-      <div className="mt-3 space-y-1 text-xs text-slate-500">
-        <Detail label="Access">
-          Anyone with link{permission === "view" && " (view only)"}
-        </Detail>
-        <Detail label="Views">{share.access_count}</Detail>
-        <Detail label="Created">{formatDate(share.created_at)}</Detail>
-        {expiresAt && (
-          <Detail label={isExpired ? "Expired" : "Expires"}>
-            {formatDate(expiresAt)}
-          </Detail>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
-        <button
-          type="button"
-          onClick={() => copyShareLink(share.token)}
-          className="flex items-center gap-1.5 text-xs font-medium text-green-600 hover:text-green-700 transition"
-        >
-          <CopyIcon className="size-3.5" />
-          Copy Link
-        </button>
-        <a
-          href={`/s/${share.token}`}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open link for ${resource.name}`}
-          title="Open link"
-          className="p-1 text-slate-400 hover:text-green-600 transition"
-        >
-          <ExternalLinkIcon className="size-3.5" />
-        </a>
-      </div>
-    </div>
-  );
-};
+import { Loader } from "../components/ui/Loader";
 
 // Lists the share links the user has created
 const SharedFile = () => {
   const { searchQuery, sortBy } = useApp();
+  usePageTitle("Shared links");
   const [shares, setShares] = useState(null);
   const [hasError, setHasError] = useState(false);
   const [shareToRevoke, setShareToRevoke] = useState(null);
@@ -121,7 +41,7 @@ const SharedFile = () => {
       setShareToRevoke(null);
       toast.success("Share link revoked");
     } catch (error) {
-      toast.error(error?.response?.data?.error || "Failed to revoke link");
+      toast.error(getErrorMessage(error, "Failed to revoke link"));
     } finally {
       setIsRevoking(false);
     }
@@ -139,11 +59,7 @@ const SharedFile = () => {
       );
     }
     if (!shares) {
-      return (
-        <div className="flex justify-center py-24">
-          <Spinner size="lg" />
-        </div>
-      );
+      return <Loader />;
     }
     if (shares.length === 0) {
       return (
@@ -154,7 +70,12 @@ const SharedFile = () => {
         />
       );
     }
-    const visible = filterAndSort(shares, searchQuery, sortBy, (s) => s.resource);
+    const visible = filterAndSort(
+      shares,
+      searchQuery,
+      sortBy,
+      (s) => s.resource,
+    );
     if (visible.length === 0) {
       return (
         <EmptyState
