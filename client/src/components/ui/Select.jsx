@@ -1,16 +1,25 @@
-export function Select({ label, hint, children, ...props }) {
+import { useId } from "react";
+import { SelectMenu } from "./SelectMenu";
+
+export function Select({ label, hint, ...props }) {
+  const id = useId();
+
   return (
-    <label className="block text-xs font-medium text-slate-700">
-      <span className="block mb-1.5">{label}</span>
-      <select
-        className="w-full bg-white border border-slate-300 focus:border-[#27c45e] focus:ring-1 focus:ring-[#27c45e] rounded-xl text-sm text-slate-900 px-3.5 py-2.5 outline-none transition"
+    <div className="text-xs text-slate-700">
+      <label htmlFor={id} className="block mb-1.5 font-medium">
+        {label}
+      </label>
+      <SelectMenu
+        id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="w-full rounded-xl bg-surface border-slate-300 text-sm text-slate-900 px-3.5 py-2.5"
         {...props}
-      >
-        {children}
-      </select>
+      />
       {hint && (
-        <span className="block mt-1.5 font-normal text-slate-500">{hint}</span>
+        <p id={`${id}-hint`} className="mt-1.5 text-slate-500">
+          {hint}
+        </p>
       )}
-    </label>
+    </div>
   );
 }

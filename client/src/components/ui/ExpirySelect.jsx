@@ -17,15 +17,16 @@ export const toExpiryDate = (choice, currentDate) => {
 };
 
 export function ExpirySelect({ currentDate, neverLabel = "Never", ...props }) {
-  return (
-    <Select {...props}>
-      {currentDate && !isPast(currentDate) && (
-        <option value="keep">On {formatDate(currentDate)}</option>
-      )}
-      <option value="">{neverLabel}</option>
-      <option value="1">After 1 day</option>
-      <option value="7">After 7 days</option>
-      <option value="30">After 30 days</option>
-    </Select>
-  );
+  const canKeep = currentDate && !isPast(currentDate);
+  const options = [
+    ...(canKeep
+      ? [{ value: "keep", label: `On ${formatDate(currentDate)}` }]
+      : []),
+    { value: "", label: neverLabel },
+    { value: "1", label: "After 1 day" },
+    { value: "7", label: "After 7 days" },
+    { value: "30", label: "After 30 days" },
+  ];
+
+  return <Select options={options} {...props} />;
 }
