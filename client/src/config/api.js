@@ -4,6 +4,7 @@ import {
   dummyFolders,
   dummyFiles,
   dummyShareLinks,
+  filterAndSort,
 } from "../assets/assets";
 
 const api = axios.create({
@@ -14,8 +15,12 @@ const api = axios.create({
 // Re-export dummy items for convenience
 export { dummyUser, dummyFolders, dummyFiles, dummyShareLinks };
 
+// Object URLs of files uploaded in this tab, so their preview is the real file
+const uploadedUrls = new Map();
+
 // Sample preview links for media files
 const getSamplePreviewUrl = (file) => {
+  if (uploadedUrls.has(file?.id)) return uploadedUrls.get(file.id);
   const mime = file?.mime_type || "";
   if (mime.startsWith("image/")) {
     return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80";
@@ -29,14 +34,37 @@ const getSamplePreviewUrl = (file) => {
   return "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
 };
 
-// In-memory state (initially null so unauthenticated users must log in)
+// Files, folders and shares are kept in localStorage so that a share link opened
+// in a new tab still works. The user is not, so a refresh requires a new login.
+const STORAGE_PREFIX = "cloudshare_mock_";
+const load = (key, fallback) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_PREFIX + key));
+    if (saved) return saved;
+  } catch {
+    // Storage is unavailable or corrupted: start from the dummy data
+  }
+  return structuredClone(fallback);
+};
+const persist = (key, value) => {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // Keep working from memory
+  }
+};
+
 let currentUser = null;
-let currentFolders = dummyFolders.map((f) => ({
-  ...f,
-  path: [...(f.path || [])],
-}));
-let currentFiles = dummyFiles.map((f) => ({ ...f }));
-let currentShares = dummyShareLinks.map((s) => ({ ...s }));
+let currentFolders = load("folders", dummyFolders);
+let currentFiles = load("files", dummyFiles);
+let currentShares = load("shares", dummyShareLinks);
+
+// Pick up changes made in other tabs
+window.addEventListener("storage", () => {
+  currentFolders = load("folders", dummyFolders);
+  currentFiles = load("files", dummyFiles);
+  currentShares = load("shares", dummyShareLinks);
+});
 
 const getUser = () => currentUser;
 const saveUser = (user) => {
@@ -46,17 +74,51 @@ const saveUser = (user) => {
 const getFolders = () => currentFolders;
 const saveFolders = (folders) => {
   currentFolders = folders;
+  persist("folders", folders);
 };
 
 const getFiles = () => currentFiles;
 const saveFiles = (files) => {
   currentFiles = files;
+  persist("files", files);
 };
 
 const getShares = () => currentShares;
 const saveShares = (shares) => {
   currentShares = shares;
+  persist("shares", shares);
 };
+
+// The live file or folder behind a share, or undefined if it is gone or in trash
+const getSharedResource = (share) =>
+  (share.resource_type === "file" ? currentFiles : currentFolders).find(
+    (item) => item.id === share.resource_id && !item.is_trashed,
+  );
+
+// IDs of a folder and every folder nested inside it
+const getFolderTreeIds = (rootId) => {
+  const ids = new Set([rootId]);
+  // A Set visits items added during iteration, so this walks the whole tree
+  for (const id of ids) {
+    currentFolders.forEach((f) => {
+      if (f.parent_id === id) ids.add(f.id);
+    });
+  }
+  return ids;
+};
+
+// True if the item went to trash as part of its parent folder. Such items share
+// the folder's trashed_at, unlike items that were trashed on their own earlier.
+const isTrashedWithParent = (item, parentId) => {
+  const parent = currentFolders.find((f) => f.id === parentId);
+  return !!parent?.is_trashed && parent.trashed_at === item.trashed_at;
+};
+
+// Where a restored item should go: its old parent, or My Drive if that is gone
+const getRestoreParentId = (parentId) =>
+  currentFolders.some((f) => f.id === parentId && !f.is_trashed)
+    ? parentId
+    : null;
 
 // Setup Mock API adapter on Axios
 api.defaults.adapter = async (config) => {
@@ -142,7 +204,13 @@ api.defaults.adapter = async (config) => {
           )
         : activeFolders;
 
-    responseData = { folders: filtered };
+    responseData = {
+      folders: filterAndSort(
+        filtered,
+        params.search || "",
+        params.sort || "name_asc",
+      ),
+    };
   } else if (pathname === "/api/folders" && method === "post") {
     const folders = getFolders();
     const parentId = body.parent_id || null;
@@ -197,7 +265,10 @@ api.defaults.adapter = async (config) => {
       rawTarget === "null" || !rawTarget ? null : rawTarget;
     const folders = getFolders();
     const index = folders.findIndex((f) => f.id === id);
-    if (index !== -1) {
+    if (targetParentId && getFolderTreeIds(id).has(targetParentId)) {
+      status = 400;
+      responseData = { error: "A folder can't be moved into itself" };
+    } else if (index !== -1) {
       folders[index].parent_id = targetParentId;
       folders[index].updated_at = new Date().toISOString();
       saveFolders(folders);
@@ -214,9 +285,21 @@ api.defaults.adapter = async (config) => {
     const folders = getFolders();
     const index = folders.findIndex((f) => f.id === id);
     if (index !== -1) {
-      folders[index].is_trashed = false;
-      folders[index].trashed_at = null;
+      const trashedAt = folders[index].trashed_at;
+      const treeIds = getFolderTreeIds(id);
+      folders[index].parent_id = getRestoreParentId(folders[index].parent_id);
+      // Restore only what was trashed together with this folder
+      [
+        ...folders.filter((f) => treeIds.has(f.id)),
+        ...getFiles().filter((f) => treeIds.has(f.folder_id)),
+      ].forEach((item) => {
+        if (item.trashed_at === trashedAt) {
+          item.is_trashed = false;
+          item.trashed_at = null;
+        }
+      });
       saveFolders(folders);
+      saveFiles(getFiles());
       responseData = { folder: folders[index] };
     } else {
       status = 404;
@@ -227,8 +310,20 @@ api.defaults.adapter = async (config) => {
     method === "delete"
   ) {
     const id = pathname.split("/")[3];
-    const folders = getFolders();
-    saveFolders(folders.filter((f) => f.id !== id));
+    const treeIds = getFolderTreeIds(id);
+    const freedSize = getFiles()
+      .filter((f) => treeIds.has(f.folder_id))
+      .reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+    saveFolders(getFolders().filter((f) => !treeIds.has(f.id)));
+    saveFiles(getFiles().filter((f) => !treeIds.has(f.folder_id)));
+    const user = getUser();
+    if (user) {
+      user.storage_used = Math.max(
+        0,
+        (Number(user.storage_used) || 0) - freedSize,
+      );
+      saveUser(user);
+    }
     responseData = { message: "Folder permanently deleted" };
   } else if (pathname.match(/^\/api\/folders\/[^/]+$/) && method === "get") {
     const id = pathname.split("/").pop();
@@ -257,9 +352,20 @@ api.defaults.adapter = async (config) => {
     const folders = getFolders();
     const index = folders.findIndex((f) => f.id === id);
     if (index !== -1) {
-      folders[index].is_trashed = true;
-      folders[index].trashed_at = new Date().toISOString();
+      const trashedAt = new Date().toISOString();
+      const treeIds = getFolderTreeIds(id);
+      // Trash the contents too, leaving items that were already in trash alone
+      [
+        ...folders.filter((f) => treeIds.has(f.id)),
+        ...getFiles().filter((f) => treeIds.has(f.folder_id)),
+      ].forEach((item) => {
+        if (!item.is_trashed) {
+          item.is_trashed = true;
+          item.trashed_at = trashedAt;
+        }
+      });
       saveFolders(folders);
+      saveFiles(getFiles());
       responseData = { message: "Folder moved to trash" };
     } else {
       status = 404;
@@ -317,12 +423,16 @@ api.defaults.adapter = async (config) => {
 
       fileList.forEach((fileObj, idx) => {
         const fileName = fileObj?.name || `Uploaded_File_${idx + 1}.png`;
-        const fileSize = Number(fileObj?.size) || 1048576;
-        const mimeType = fileObj?.type || "image/png";
+        const fileSize = fileObj?.size ?? 1048576;
+        const mimeType = fileObj?.type || "application/octet-stream";
         totalAddedSize += fileSize;
 
+        const id = `fil_${Date.now()}_${idx}`;
+        if (fileObj instanceof Blob) {
+          uploadedUrls.set(id, URL.createObjectURL(fileObj));
+        }
         uploadedFiles.push({
-          id: `fil_${Date.now()}_${idx}`,
+          id,
           name: fileName,
           original_name: fileName,
           mime_type: mimeType,
@@ -443,6 +553,7 @@ api.defaults.adapter = async (config) => {
     const files = getFiles();
     const index = files.findIndex((f) => f.id === id);
     if (index !== -1) {
+      files[index].folder_id = getRestoreParentId(files[index].folder_id);
       files[index].is_trashed = false;
       files[index].trashed_at = null;
       saveFiles(files);
@@ -487,26 +598,32 @@ api.defaults.adapter = async (config) => {
 
   // 4. TRASH ROUTES
   else if (pathname === "/api/trash" && method === "get") {
-    const files = getFiles().filter((f) => f.is_trashed);
-    const folders = getFolders().filter((f) => f.is_trashed);
+    // Contents of a trashed folder are represented by the folder itself
+    const files = getFiles().filter(
+      (f) => f.is_trashed && !isTrashedWithParent(f, f.folder_id),
+    );
+    const folders = getFolders().filter(
+      (f) => f.is_trashed && !isTrashedWithParent(f, f.parent_id),
+    );
     responseData = { files, folders };
   } else if (
     pathname === "/api/trash/empty" &&
     (method === "post" || method === "delete")
   ) {
+    const freedSize = getFiles()
+      .filter((f) => f.is_trashed)
+      .reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const activeFiles = getFiles().filter((f) => !f.is_trashed);
     const activeFolders = getFolders().filter((f) => !f.is_trashed);
     saveFiles(activeFiles);
     saveFolders(activeFolders);
 
-    // Recalculate user storage usage
-    const totalUsed = activeFiles.reduce(
-      (acc, f) => acc + (Number(f.size) || 0),
-      0,
-    );
     const user = getUser();
     if (user) {
-      user.storage_used = totalUsed;
+      user.storage_used = Math.max(
+        0,
+        (Number(user.storage_used) || 0) - freedSize,
+      );
       saveUser(user);
     }
 
@@ -515,55 +632,12 @@ api.defaults.adapter = async (config) => {
 
   // 5. SHARE ROUTES
   else if (pathname === "/api/shares" && method === "get") {
-    const shares = getShares();
-    const files = getFiles();
-    const folders = getFolders();
-
-    const enriched = shares
-      .filter((s) => {
-        if (s.resource_type === "file") {
-          const f = files.find((item) => item.id === s.resource_id);
-          return f ? !f.is_trashed : true;
-        } else {
-          const fo = folders.find((item) => item.id === s.resource_id);
-          return fo ? !fo.is_trashed : true;
-        }
-      })
-      .map((s) => {
-        let resource = s.resource;
-        if (!resource) {
-          if (s.resource_type === "file") {
-            const f = files.find((item) => item.id === s.resource_id);
-            if (f) {
-              resource = {
-                id: f.id,
-                name: f.name,
-                mime_type: f.mime_type,
-                size: f.size,
-              };
-            }
-          } else {
-            const fo = folders.find((item) => item.id === s.resource_id);
-            if (fo) {
-              resource = {
-                id: fo.id,
-                name: fo.name,
-                mime_type: null,
-              };
-            }
-          }
-        }
-        return {
-          ...s,
-          resource: resource || {
-            id: s.resource_id,
-            name:
-              s.resource_type === "folder" ? "Shared Folder" : "Shared File",
-            mime_type:
-              s.resource_type === "folder" ? null : "application/octet-stream",
-          },
-        };
-      });
+    const enriched = getShares().flatMap((s) => {
+      const item = getSharedResource(s);
+      if (!item) return [];
+      const { id, name, mime_type = null, size } = item;
+      return [{ ...s, resource: { id, name, mime_type, size } }];
+    });
 
     responseData = { share_links: enriched, shares: enriched };
   } else if (pathname === "/api/shares" && method === "post") {
@@ -607,6 +681,7 @@ api.defaults.adapter = async (config) => {
         resource_type: body.resource_type || "file",
         resource_id: body.resource_id,
         owner_id: "usr_1001",
+        owner_name: getUser()?.name,
         permission: body.permission || "download",
         expires_at: body.expires_at || null,
         access_count: 0,
@@ -634,38 +709,36 @@ api.defaults.adapter = async (config) => {
     const token = pathname.split("/").pop();
     const shares = getShares();
     const share = shares.find((s) => s.token === token);
-    if (share) {
+    const isExpired =
+      share?.expires_at && new Date(share.expires_at) <= new Date();
+    const resource = share && !isExpired && getSharedResource(share);
+    if (resource) {
       share.access_count = (share.access_count || 0) + 1;
       saveShares(shares);
 
-      const currentUser = getUser();
+      const shared = {
+        share,
+        resource_type: share.resource_type,
+        permission: share.permission,
+        owner: { name: share.owner_name || dummyUser.name },
+      };
       if (share.resource_type === "file") {
-        const file =
-          getFiles().find((f) => f.id === share.resource_id) || dummyFiles[1];
-        const previewUrl = getSamplePreviewUrl(file);
+        const previewUrl = getSamplePreviewUrl(resource);
         responseData = {
-          share,
-          file,
+          ...shared,
+          file: resource,
           preview_url: previewUrl,
           url: previewUrl,
-          resource_type: "file",
-          permission: share.permission,
-          owner: currentUser,
         };
       } else {
-        const folder =
-          getFolders().find((f) => f.id === share.resource_id) ||
-          dummyFolders[0];
-        const folderFiles = getFiles().filter(
-          (f) => f.folder_id === folder.id && !f.is_trashed,
-        );
+        // Every file in the folder and its subfolders
+        const treeIds = getFolderTreeIds(resource.id);
         responseData = {
-          share,
-          folder,
-          files: folderFiles,
-          resource_type: "folder",
-          permission: share.permission,
-          owner: currentUser,
+          ...shared,
+          folder: resource,
+          files: getFiles()
+            .filter((f) => treeIds.has(f.folder_id) && !f.is_trashed)
+            .map((f) => ({ ...f, preview_url: getSamplePreviewUrl(f) })),
         };
       }
     } else {

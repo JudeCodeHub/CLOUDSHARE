@@ -34,7 +34,7 @@ const Login = ({ mode = "login" }) => {
   return (
     <div className="min-h-screen text-zinc-900 flex flex-col md:flex-row">
       {/* left Hero Brand */}
-      <div className="md:w-1/2 p-8 md:p-12 lg:p-16 bg-linear-to-br from-orange-50 via-zinc-100 to-red-50 border-b md:border-b-0 md-border-r border-zinc-200 flex flex-col justify-between relative overflow-hidden">
+      <div className="md:w-1/2 p-8 md:p-12 lg:p-16 bg-linear-to-br from-green-50 via-zinc-100 to-emerald-50 border-b md:border-b-0 md:border-r border-zinc-200 flex flex-col justify-between relative overflow-hidden">
         <div className='absolute inset-0 bg-[url("/pattern.png")]'></div>
         <div className="relative z-10 flex items-center gap-3">
           <img src="/logo.svg" alt="CloudShare Logo" className="max-h-10 " />
@@ -44,32 +44,31 @@ const Login = ({ mode = "login" }) => {
         </div>
 
         <div className="relative z-10 my-12 space-y-6">
-          <h1 className="text-5xl font-bold text-zinc-900">
+          <h1 className="text-5xl font-medium text-zinc-900">
             Secure, Simple & Fast <br />
             <span className="text-green-600"> Cloud Storage</span>
           </h1>
-          <p className="text-sm md:text-base text-zinc-600 max-w-wd leading-relaxed -mt-1">
-            The easiest way to share and collaborate on your files with secure
-            cloud storage.
+          <p className="text-sm md:text-base text-zinc-600 max-w-md leading-relaxed -mt-1">
+            Store your files securely in our drive, organize into folders, share
+            with permissions and access anywhere.
           </p>
         </div>
 
         <div className="relative z-10 text-sm text-zinc-500">
-          @ 2026 CloudShare. All rights reserved.
+          © 2026 CloudShare. All rights reserved.
         </div>
       </div>
 
       {/*Right Auth Form */}
 
-      <div className="md:w-1/2 p-8 md:p-12 lg:p-16 flex items-center justify-center">
+      <div className="md:w-1/2 p-8 md:p-12 lg:p-16 bg-white flex flex-1 md:flex-none items-center justify-center">
         <div className="w-full max-w-md space-y-6 animate-fade-in">
-          ,
           <div>
             <h3 className="text-2xl font-medium text-zinc-900 ">
               {isRegister ? "Create an account" : "Welcome back"}
             </h3>
             <p className="text-sm text-zinc-500 mt-1">
-              {isRegister ? "Sign up to get started" : "Sign in to continue"}
+              {isRegister ? "Sign up to get started" : "Enter your credentials to access your Drive"}
             </p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">

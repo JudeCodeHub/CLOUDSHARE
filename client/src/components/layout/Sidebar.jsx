@@ -7,17 +7,30 @@ import {
   HardDriveUploadIcon,
   PlusIcon,
   Trash2Icon,
-  UserIcon,
+  UsersIcon,
 } from "lucide-react";
 import { Dropdown, DropdownItem } from "../ui/Dropdown";
 import { ProgressBar } from "../ui/ProgressBar";
 import { formatBytes } from "../../assets/assets";
 
 const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
-  const isUploading = false;
-  const { user, currentFolderId } = useApp();
+  const {
+    user,
+    currentFolderId,
+    isUploading,
+    uploadProgress,
+    uploadFiles,
+    setSearchQuery,
+  } = useApp();
   const location = useLocation();
   const fileInputRef = useRef(null);
+
+  const handleFilesSelected = (e) => {
+    const selected = Array.from(e.target.files);
+    // Reset so picking the same file again still fires onChange
+    e.target.value = "";
+    uploadFiles(selected, currentFolderId);
+  };
 
   const storage_used = Number(user?.storage_used ?? 0);
   const storage_limit = Number(user?.storage_limit ?? 1073741824); // 1GB default limit
@@ -29,7 +42,7 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
 
   const navItems = [
     { label: "My Drive", path: "/", icon: HardDriveIcon },
-    { label: "Shared Files", path: "/shared", icon: UserIcon },
+    { label: "Shared Files", path: "/shared", icon: UsersIcon },
     { label: "Trash", path: "/trash", icon: Trash2Icon },
   ];
 
@@ -44,7 +57,7 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside
-        className={`fixed top-0 left-0 left-0 bottom-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transistion-transform duration-300 md:translate-x-0  ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed top-0 left-0 bottom-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-300 md:translate-x-0  ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         {/* Brand logo header */}
         <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-200">
@@ -61,17 +74,25 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
 
         {/* upload CTA Dropdown */}
         <div className="p-4 ">
-          <input type="file" ref={fileInputRef} multiple className="hidden" />
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFilesSelected}
+            multiple
+            className="hidden"
+          />
 
           <Dropdown
             trigger={
               <button
                 type="button"
                 disabled={isUploading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-semibold text-sm rounded-lg transistion-all disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-semibold text-sm rounded-lg transition-all disabled:opacity-50 cursor-pointer"
               >
                 <PlusIcon className="size-5" />
-                <span>New Item</span>
+                <span>
+                  {isUploading ? `Uploading ${uploadProgress}%` : "New Item"}
+                </span>
               </button>
             }
             align="left"
@@ -86,7 +107,10 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
 
             <DropdownItem
               icon={FolderPlusIcon}
-              onClick={() => fileInputRef.current.click()}
+              onClick={() => {
+                setIsMobileOpen(false);
+                onCreateFolderClick();
+              }}
             >
               New Folder
             </DropdownItem>
@@ -106,8 +130,11 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
               <Link
                 key={item.path}
                 to={item.path}
-                onClick={() => setIsMobileOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium transistion-all ${isActive ? "border-r-3 border-green-500 bg-linear-to-r from-green-50 to-green-100 text-green-600" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"}`}
+                onClick={() => {
+                  setSearchQuery("");
+                  setIsMobileOpen(false);
+                }}
+                className={`flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium transition-all ${isActive ? "border-r-3 border-green-500 bg-linear-to-r from-green-50 to-green-100 text-green-600" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"}`}
               >
                 <Icon
                   className={`size-4.5 ${isActive ? "text-green-500" : "text-slate-500"}`}

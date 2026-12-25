@@ -14,6 +14,7 @@ export function Input({ label, error, icon: Icon, className = "", type = "text",
                 )}
                 <input
                     type={type}
+                    required={required}
                     className={`w-full bg-white border ${
                         error ? "border-red-500 focus:ring-red-500" : "border-slate-300 focus:border-[#27c45e] focus:ring-[#27c45e]"
                     } rounded-xl text-slate-900 placeholder-slate-400 text-sm ${

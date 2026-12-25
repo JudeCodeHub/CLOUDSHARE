@@ -35,20 +35,44 @@ const ICON_RULES = [
 
 // Returns matching Lucide Icon component based on MIME type
 export function getFileIcon(mime_type, className = "size-6") {
-    if (!mime_type) return <FileIcon className={`${className} text-orange-500`} />;
+    if (!mime_type) return <FileIcon className={`${className} text-green-500`} />;
     const match = ICON_RULES.find((r) => r.test(mime_type));
     const Icon = match ? match.Icon : FileIcon;
-    const color = match ? match.color : "text-orange-500";
+    const color = match ? match.color : "text-green-500";
     return <Icon className={`${className} ${color}`} />;
 }
 
 // Helper to copy share link to clipboard
-export const copyShareLink = (token) => {
-    const url = `${window.location.origin}/s/${token}`;
-    navigator.clipboard.writeText(url);
-    toast.success("Link copied to clipboard!");
+export const getShareUrl = (token) => `${window.location.origin}/s/${token}`;
+
+export const copyShareLink = async (token) => {
+    const url = getShareUrl(token);
+    try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard!");
+    } catch {
+        toast.error("Could not copy the link");
+    }
     return url;
 };
+
+// Filter by name and sort a list on the client. getItem picks the object that
+// holds name and size when the list wraps it (e.g. share links).
+export function filterAndSort(list, query, sortBy, getItem = (entry) => entry) {
+    const q = query.trim().toLowerCase();
+    const [key, direction] = sortBy.split("_");
+    const sign = direction === "desc" ? -1 : 1;
+    const byName = (a, b) => getItem(a).name.localeCompare(getItem(b).name);
+    const compare = {
+        name: byName,
+        date: (a, b) => new Date(a.created_at) - new Date(b.created_at),
+        // Folders have no size, so they fall back to name order
+        size: (a, b) => (Number(getItem(a).size) || 0) - (Number(getItem(b).size) || 0),
+    }[key];
+    return list
+        .filter((entry) => getItem(entry).name.toLowerCase().includes(q))
+        .sort((a, b) => sign * compare(a, b) || byName(a, b));
+}
 
 // ==========================================
 // DUMMY INITIAL DATA FOR FRONTEND-ONLY MODE
