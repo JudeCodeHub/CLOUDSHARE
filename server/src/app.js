@@ -5,7 +5,6 @@ import { env, features } from "./config/env.js";
 import { query } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { allowClient, securityHeaders } from "./middleware/security.js";
-import { aiRouter } from "./modules/ai/routes.js";
 import { resetRouter } from "./modules/auth/resetRoutes.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { requireAuth } from "./modules/auth/sessions.js";
@@ -43,7 +42,6 @@ app.use("/api/folders", foldersRouter);
 app.use("/api/files", uploadRouter, filesRouter);
 app.use("/api/shares", sharesRouter);
 app.use("/api/requests", requestsRouter);
-app.use("/api/ai", aiRouter);
 app.use("/api", trashRouter);
 
 if (env.CLIENT_DIST) {

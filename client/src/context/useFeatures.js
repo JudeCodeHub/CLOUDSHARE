@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../config/api";
 
-// The optional features of the server: { password_reset, ai }
+// The optional features of the server: { password_reset }
 export const useFeatures = () => {
   const [features, setFeatures] = useState(null);
 

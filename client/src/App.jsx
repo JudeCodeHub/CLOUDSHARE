@@ -7,7 +7,6 @@ import DashboardLayout from "./components/layout/DashboardLayout";
 import SharedFile from "./pages/SharedFile";
 import Trash from "./pages/Trash";
 import SharedWithMe from "./pages/SharedWithMe";
-import AskAi from "./pages/AskAi";
 import FileRequests from "./pages/FileRequests";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
@@ -31,7 +30,6 @@ const App = () => {
             <Route path="/" element={<Drive />} />
             <Route path="/shared" element={<SharedFile />} />
             <Route path="/requests" element={<FileRequests />} />
-            <Route path="/ask" element={<AskAi />} />
             <Route path="/drive/:folderId" element={<Drive />} />
             <Route path="/trash" element={<Trash />} />
           </Route>
