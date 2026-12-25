@@ -69,7 +69,7 @@ You need Node.js 22.9 or newer and Docker.
 
 4. Open http://localhost:5173 and create an account.
 
-The settings for emails are explained in `server/.env.example`. Emails are printed in the server's terminal until you add a key.
+The settings for emails and Google login are explained in `server/.env.example`. Emails are printed in the server's terminal, and the Google button stays hidden, until you add the keys.
 
 Run `npm run setup` again whenever a new database migration is added.
 
@@ -101,6 +101,7 @@ It prepares the database and the storage bucket each time it starts. `production
 - `S3_*`: your AWS S3 settings, as explained in that file
 - `CLIENT_URL`: the public address of the app
 - `RESEND_API_KEY` and `EMAIL_FROM` for password reset emails
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google login. Also add `https://your-address/api/auth/google/callback` as a redirect address in the Google Cloud Console
 - `TRUST_PROXY=1` when the app runs behind one reverse proxy or load balancer, as on most hosting platforms
 
 Leave out `NODE_ENV`, which the image sets itself. The app must be opened over HTTPS, because the login cookie is not sent over plain HTTP.
