@@ -9,8 +9,7 @@ const ORDER_BY = {
   size_desc: "size DESC, lower(name), id",
 };
 
-// Turns a sort option into SQL. Only the fixed strings above can come out of it,
-// so the result is safe to put in a query.
+// Only the fixed strings above can come out, so the result is safe in a query
 export const fileSort = z
   .enum(Object.keys(ORDER_BY), "Invalid sort option")
   .default("name_asc")
