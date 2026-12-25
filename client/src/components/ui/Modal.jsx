@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { XIcon } from "lucide-react";
 
 const FOCUSABLE =
@@ -53,11 +54,12 @@ export function Modal({
 
   if (!isOpen) return null;
 
-  return (
+  // On the body, because the blurred header would trap a window inside it
+  return createPortal(
     <div
       // Not onClick: selecting text and letting go outside would close it
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/60 backdrop-blur-xs animate-fade-in"
     >
       <div
         ref={dialogRef}
@@ -65,7 +67,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`w-full ${maxWidth} bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col max-h-[90vh] outline-none animate-slide-up`}
+        className={`w-full ${maxWidth} bg-raised border border-slate-200 rounded-2xl overflow-hidden flex flex-col max-h-[90vh] outline-none animate-slide-up`}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <h3
@@ -86,6 +88,7 @@ export function Modal({
 
         <div className="p-6 overflow-y-auto">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
