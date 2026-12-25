@@ -1,61 +1,21 @@
 import { useEffect, useState } from "react";
-import { FolderIcon, RotateCcwIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { SearchIcon, Trash2Icon } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { filterAndSort, formatBytes, getFileIcon } from "../assets/assets";
-import api from "../config/api";
+import { filterAndSort } from "../assets/assets";
+import api, { getErrorMessage } from "../config/api";
 import { useApp } from "../context/AppContext";
+import { usePageTitle } from "../hooks/usePageTitle";
+import TrashCard from "../components/trash/TrashCard";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { SectionLabel } from "../components/ui/SectionLabel";
-import { Spinner } from "../components/ui/Spinner";
-
-const iconButtonStyle =
-  "p-1.5 rounded-lg text-slate-500 transition disabled:opacity-50";
-
-const TrashCard = ({ item, kind, disabled, onRestore, onDelete }) => (
-  <div className="flex items-center gap-3 p-4 bg-white border border-slate-200 rounded-2xl">
-    {kind === "folder" ? (
-      <FolderIcon className="size-6 shrink-0 text-green-600" />
-    ) : (
-      <span className="shrink-0">{getFileIcon(item.mime_type)}</span>
-    )}
-    <div className="flex-1 min-w-0">
-      <p title={item.name} className="truncate text-sm font-medium text-slate-900">
-        {item.name}
-      </p>
-      <p className="text-[11px] text-slate-500">
-        {kind === "folder" ? "Folder" : formatBytes(item.size)}
-      </p>
-    </div>
-    <div className="flex items-center gap-1">
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={`Restore ${item.name}`}
-        title="Restore"
-        onClick={() => onRestore(kind, item)}
-        className={`${iconButtonStyle} hover:text-green-600 hover:bg-green-50`}
-      >
-        <RotateCcwIcon className="size-4" />
-      </button>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={`Delete ${item.name} permanently`}
-        title="Delete permanently"
-        onClick={() => onDelete(kind, item)}
-        className={`${iconButtonStyle} hover:text-red-600 hover:bg-red-50`}
-      >
-        <Trash2Icon className="size-4" />
-      </button>
-    </div>
-  </div>
-);
+import { Loader } from "../components/ui/Loader";
 
 const Trash = () => {
   const { searchQuery, sortBy, refreshUser } = useApp();
+  usePageTitle("Trash");
   const [trash, setTrash] = useState(null); // { folders, files }
   const [hasError, setHasError] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -82,7 +42,7 @@ const Trash = () => {
       setToDelete(null);
       await Promise.all([loadTrash(), refreshUser()]);
     } catch (error) {
-      toast.error(error?.response?.data?.error || errorMsg);
+      toast.error(getErrorMessage(error, errorMsg));
     } finally {
       setIsBusy(false);
     }
@@ -103,7 +63,8 @@ const Trash = () => {
           "Failed to empty trash",
         )
       : runAction(
-          () => api.delete(`/api/${toDelete.kind}s/${toDelete.item.id}/permanent`),
+          () =>
+            api.delete(`/api/${toDelete.kind}s/${toDelete.item.id}/permanent`),
           `"${toDelete.item.name}" permanently deleted`,
           "Failed to delete",
         );
@@ -122,11 +83,7 @@ const Trash = () => {
       );
     }
     if (!trash) {
-      return (
-        <div className="flex justify-center py-24">
-          <Spinner size="lg" />
-        </div>
-      );
+      return <Loader />;
     }
     if (isEmpty) {
       return (
@@ -141,7 +98,10 @@ const Trash = () => {
       { label: "Folders", kind: "folder", items: trash.folders },
       { label: "Files", kind: "file", items: trash.files },
     ]
-      .map((s) => ({ ...s, items: filterAndSort(s.items, searchQuery, sortBy) }))
+      .map((s) => ({
+        ...s,
+        items: filterAndSort(s.items, searchQuery, sortBy),
+      }))
       .filter((s) => s.items.length > 0);
 
     if (sections.length === 0) {

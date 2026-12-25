@@ -3,8 +3,10 @@ import { useDropzone } from "react-dropzone";
 import { toast } from "react-hot-toast";
 import { useNavigate, useParams } from "react-router-dom";
 import { FolderXIcon, SearchIcon, UploadCloudIcon } from "lucide-react";
-import api from "../config/api";
+import api, { getErrorMessage } from "../config/api";
 import { useApp } from "../context/AppContext";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { useThumbnailRefresh } from "../hooks/useThumbnailRefresh";
 import Breadcrumbs from "../components/drive/Breadcrumbs";
 import FileCard from "../components/drive/FileCard";
 import FolderCard from "../components/drive/FolderCard";
@@ -15,7 +17,7 @@ import ShareModal from "../components/drive/ShareModal";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { SectionLabel } from "../components/ui/SectionLabel";
-import { Spinner } from "../components/ui/Spinner";
+import { Loader } from "../components/ui/Loader";
 
 const MODALS = {
   preview: PreviewModal,
@@ -46,6 +48,7 @@ const Drive = () => {
   const [modal, setModal] = useState(null); // { type, kind, item }
   const isReady = loaded?.folderId === folderId;
   const isSearching = searchQuery.trim() !== "";
+  usePageTitle(breadcrumbs.at(-1).name);
 
   useEffect(() => {
     let isCurrent = true;
@@ -62,6 +65,8 @@ const Drive = () => {
       clearTimeout(timer);
     };
   }, [folderId, fetchDriveContent, searchQuery]);
+
+  useThumbnailRefresh(files, folderId, fetchDriveContent);
 
   // On other pages, new items go to My Drive rather than the last open folder
   useEffect(() => () => setCurrentFolder(null), [setCurrentFolder]);
@@ -83,7 +88,7 @@ const Drive = () => {
       toast.success(`"${item.name}" moved to trash`);
       fetchDriveContent(folderId);
     } catch (error) {
-      toast.error(error?.response?.data?.error || "Failed to delete");
+      toast.error(getErrorMessage(error, "Failed to delete"));
     }
   };
 
@@ -96,11 +101,7 @@ const Drive = () => {
 
   const renderContent = () => {
     if (!isReady) {
-      return (
-        <div className="flex justify-center py-24">
-          <Spinner size="lg" />
-        </div>
-      );
+      return <Loader />;
     }
     if (!loaded.ok) {
       return (
@@ -168,7 +169,9 @@ const Drive = () => {
 
   return (
     <>
-      <div {...getRootProps({ className: "relative min-h-[calc(100vh-7rem)]" })}>
+      <div
+        {...getRootProps({ className: "relative min-h-[calc(100vh-7rem)]" })}
+      >
         <input {...getInputProps()} />
 
         <div className="mt-3 mb-6">
@@ -189,7 +192,9 @@ const Drive = () => {
         {isDragActive && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-green-500 bg-green-50/90 text-green-700">
             <UploadCloudIcon className="size-10" />
-            <p className="text-sm font-medium">Drop files to upload them here</p>
+            <p className="text-sm font-medium">
+              Drop files to upload them here
+            </p>
           </div>
         )}
       </div>

@@ -16,7 +16,9 @@ const Breadcrumbs = ({ items }) => (
       );
       return (
         <span key={crumb.id ?? "root"} className="flex items-center gap-1.5">
-          {index > 0 && <ChevronRightIcon className="size-3.5 text-slate-400" />}
+          {index > 0 && (
+            <ChevronRightIcon className="size-3.5 text-slate-400" />
+          )}
           {isLast ? (
             <span
               aria-current="page"

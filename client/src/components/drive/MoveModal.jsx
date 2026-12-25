@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { FolderIcon, HardDriveIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
-import api from "../../config/api";
+import api, { getErrorMessage } from "../../config/api";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
-import { Spinner } from "../ui/Spinner";
+import { Loader } from "../ui/Loader";
 
-// Flatten the folder tree into display order, skipping the folder being moved
-// and therefore everything inside it
+// Flattens the folder tree, without the moved folder and its contents
 const buildOptions = (folders, excludedId, parentId = null, depth = 1) =>
   folders
     .filter((f) => (f.parent_id || null) === parentId && f.id !== excludedId)
@@ -43,8 +42,7 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
     return () => {
       isCurrent = false;
     };
-    // The modal is mounted once per item, so load the folders only once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mounted once per item
   }, []);
 
   const handleMove = async () => {
@@ -57,7 +55,7 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
       toast.success("Moved successfully");
       onDone();
     } catch (error) {
-      toast.error(error?.response?.data?.error || "Failed to move");
+      toast.error(getErrorMessage(error, "Failed to move"));
       setIsSaving(false);
     }
   };
@@ -94,9 +92,7 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
           })}
         </div>
       ) : (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
+        <Loader size="md" className="py-12" />
       )}
       <div className="flex items-center justify-end gap-3 mt-6">
         <Button variant="ghost" onClick={onClose} disabled={isSaving}>
