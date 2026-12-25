@@ -1,0 +1,40 @@
+# Services for local development. The ports are only open to this computer.
+name: cloudshare
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cloudshare
+      POSTGRES_PASSWORD: cloudshare
+      POSTGRES_DB: cloudshare
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudshare"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible storage that keeps the files in a Docker volume
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: --port :7070 --health /health posix /data
+    environment:
+      ROOT_ACCESS_KEY: cloudshare
+      ROOT_SECRET_KEY: cloudshare-secret
+    ports:
+      - "127.0.0.1:${S3_PORT:-9000}:7070"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7070/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
+  storage-data:
