@@ -25,19 +25,28 @@ const FolderContents = ({ files, canDownload }) => (
               {getFileIcon(file.mime_type, "size-5")}
             </span>
             <div className="flex-1 min-w-0">
-              <a
-                href={file.preview_url}
-                target="_blank"
-                rel="noreferrer"
-                title={file.name}
-                className="block truncate text-sm font-medium text-slate-900 hover:text-green-600 transition"
-              >
-                {file.name}
-              </a>
+              {file.preview_url ? (
+                <a
+                  href={file.preview_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={file.name}
+                  className="block truncate text-sm font-medium text-slate-900 hover:text-green-600 transition"
+                >
+                  {file.name}
+                </a>
+              ) : (
+                <p
+                  title={file.name}
+                  className="truncate text-sm font-medium text-slate-900"
+                >
+                  {file.name}
+                </p>
+              )}
               <p className="text-xs text-slate-500">{formatBytes(file.size)}</p>
             </div>
             {canDownload && (
-              <DownloadLink url={file.preview_url} fileName={file.name} />
+              <DownloadLink url={file.download_url} fileName={file.name} />
             )}
           </li>
         ))}
@@ -111,13 +120,13 @@ const SharedWithMe = () => {
             </p>
           </div>
           {!isFolder && canDownload && (
-            <DownloadLink url={data.preview_url} fileName={resource.name} />
+            <DownloadLink url={data.file.download_url} fileName={resource.name} />
           )}
         </div>
         {isFolder ? (
           <FolderContents files={data.files} canDownload={canDownload} />
         ) : (
-          <FilePreview file={resource} url={data.preview_url} />
+          <FilePreview file={resource} url={data.file.preview_url} />
         )}
       </div>
     );

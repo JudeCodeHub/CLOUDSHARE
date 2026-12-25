@@ -7,14 +7,14 @@ import { Spinner } from "../ui/Spinner";
 import FilePreview from "./FilePreview";
 
 const PreviewModal = ({ item, onClose }) => {
-  const [url, setUrl] = useState(null);
+  const [urls, setUrls] = useState(null);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
     api
       .get(`/api/files/${item.id}/preview`)
-      .then(({ data }) => isCurrent && setUrl(data.preview_url))
+      .then(({ data }) => isCurrent && setUrls(data))
       .catch(() => isCurrent && setHasError(true));
     return () => {
       isCurrent = false;
@@ -23,14 +23,14 @@ const PreviewModal = ({ item, onClose }) => {
 
   return (
     <Modal isOpen onClose={onClose} title={item.name} maxWidth="max-w-3xl">
-      {url ? (
+      {urls ? (
         <>
-          <FilePreview file={item} url={url} />
+          <FilePreview file={item} url={urls.preview_url} />
           <div className="flex items-center justify-between gap-4 mt-5">
             <span className="text-xs text-slate-500">
               {formatBytes(item.size)}
             </span>
-            <DownloadLink url={url} fileName={item.name} />
+            <DownloadLink url={urls.download_url} fileName={item.name} />
           </div>
         </>
       ) : (
