@@ -2,18 +2,17 @@ import {
   CircleSlashIcon,
   CopyIcon,
   Edit2Icon,
-  FolderOpenIcon,
   MoreVerticalIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import {
   copyLink,
   formatBytes,
   formatDate,
   getRequestUrl,
 } from "../../assets/assets";
+import { ArrowLink } from "../ui/ArrowLink";
 import { Detail } from "../ui/Detail";
 import { Dropdown, DropdownItem } from "../ui/Dropdown";
 
@@ -28,7 +27,7 @@ const RequestCard = ({ request, onEdit, onToggle, onDelete }) => {
   const [statusLabel, statusStyle] = STATUS[request.status];
 
   return (
-    <div className="p-4 bg-white border border-slate-200 rounded-2xl">
+    <div className="p-4 bg-surface border border-slate-200 rounded-2xl">
       <div className="flex items-center gap-2.5">
         <h2
           title={request.title}
@@ -102,13 +101,7 @@ const RequestCard = ({ request, onEdit, onToggle, onDelete }) => {
           Copy Link
         </button>
         {request.status !== "in_trash" && (
-          <Link
-            to={`/drive/${request.folder_id}`}
-            className="flex items-center gap-1.5 text-slate-500 hover:text-green-600 transition"
-          >
-            <FolderOpenIcon className="size-3.5" />
-            Open folder
-          </Link>
+          <ArrowLink to={`/drive/${request.folder_id}`}>Open folder</ArrowLink>
         )}
       </div>
     </div>
