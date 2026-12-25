@@ -7,7 +7,7 @@ const PublicLayout = ({ children }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <header className="h-16 shrink-0 px-4 md:px-6 flex items-center justify-between bg-white border-b border-slate-200">
+      <header className="h-16 shrink-0 px-4 md:px-6 flex items-center justify-between bg-surface border-b border-slate-200">
         <Link to="/" className="flex items-center gap-3">
           <img src="/logo.svg" alt="" className="size-8" />
           <span className="text-xl font-medium text-slate-900">CloudShare</span>

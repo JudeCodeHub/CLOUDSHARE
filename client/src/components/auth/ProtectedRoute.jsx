@@ -9,7 +9,7 @@ const ProtectedRoute = ({ children }) => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3">
-        <Spinner size="lg" className="text-[#27c45e]" />
+        <Spinner size="lg" className="text-brand" />
         <p className="text-sm text-slate-500 font-medium">
           Loading CloudShare...
         </p>
