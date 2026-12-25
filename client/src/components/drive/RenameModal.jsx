@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
-import api from "../../config/api";
+import api, { getErrorMessage } from "../../config/api";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
@@ -18,7 +18,7 @@ const RenameModal = ({ item, kind, onClose, onDone }) => {
       toast.success("Renamed successfully");
       onDone();
     } catch (error) {
-      toast.error(error?.response?.data?.error || "Failed to rename");
+      toast.error(getErrorMessage(error, "Failed to rename"));
       setIsSaving(false);
     }
   };

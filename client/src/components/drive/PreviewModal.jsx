@@ -29,6 +29,7 @@ const PreviewModal = ({ item, onClose }) => {
           <div className="flex items-center justify-between gap-4 mt-5">
             <span className="text-xs text-slate-500">
               {formatBytes(item.size)}
+              {item.uploader_name && ` · From ${item.uploader_name}`}
             </span>
             <DownloadLink url={urls.download_url} fileName={item.name} />
           </div>
