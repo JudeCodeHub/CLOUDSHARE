@@ -5,7 +5,7 @@ const iconButtonStyle =
   "p-1.5 rounded-lg text-slate-500 transition disabled:opacity-50";
 
 const TrashCard = ({ item, kind, disabled, onRestore, onDelete }) => (
-  <div className="flex items-center gap-3 p-4 bg-white border border-slate-200 rounded-2xl">
+  <div className="flex items-center gap-3 p-4 bg-surface border border-slate-200 rounded-2xl">
     {kind === "folder" ? (
       <FolderIcon className="size-6 shrink-0 text-green-600" />
     ) : (

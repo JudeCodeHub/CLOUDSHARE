@@ -70,7 +70,7 @@ const SendFilesForm = ({ token, request, defaultName, onSent, onClosed }) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-lg p-5 sm:p-8 bg-white border border-slate-200 rounded-3xl animate-fade-in"
+      className="w-full max-w-lg p-5 sm:p-8 bg-surface border border-slate-200 rounded-3xl animate-fade-in"
     >
       <RequestInfo request={request} />
       <div className="mt-6 space-y-4">

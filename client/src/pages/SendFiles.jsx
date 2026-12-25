@@ -11,7 +11,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { Spinner } from "../components/ui/Spinner";
 
 const ThankYou = ({ sent, ownerName, onSendMore }) => (
-  <div className="w-full max-w-lg p-5 sm:p-8 bg-white border border-slate-200 rounded-3xl animate-fade-in text-center">
+  <div className="w-full max-w-lg p-5 sm:p-8 bg-surface border border-slate-200 rounded-3xl animate-fade-in text-center">
     <CircleCheckIcon className="size-12 mx-auto mb-4 text-green-600" />
     <h1 className="text-xl font-medium text-slate-900">
       Thank you, {sent.name.trim()}
