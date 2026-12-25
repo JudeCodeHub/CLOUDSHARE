@@ -3,12 +3,10 @@ import { query, withUserLock } from "../../db/pool.js";
 import { purgeInBackground } from "../../jobs/cleanup.js";
 import { notFound } from "../../lib/errors.js";
 import { idParams, validate } from "../../middleware/validate.js";
-import { FILE_COLUMNS } from "../files/files.js";
+import { FILE_COLUMNS, toFile, toFiles } from "../files/files.js";
 import { FOLDER_COLUMNS, FOLDER_TREE } from "../folders/folders.js";
 
-// Deleting a folder also puts its contents in trash. They all get the same
-// trashed_at (now() is fixed within a transaction), which is how a restore tells
-// them apart from items the user had already deleted separately.
+// Items deleted together share one trashed_at, so they are restored together
 
 // SQL for a restored item's parent: My Drive if the old one is itself in trash
 const activeParent = (column) => `(
@@ -35,7 +33,7 @@ trashRouter.get("/trash", async (req, res) => {
     listTrash("folders", FOLDER_COLUMNS, "parent_id"),
     listTrash("files", FILE_COLUMNS, "folder_id"),
   ]);
-  res.json({ folders: folders.rows, files: files.rows });
+  res.json({ folders: folders.rows, files: await toFiles(files.rows) });
 });
 
 trashRouter.delete("/trash/empty", async (req, res) => {
@@ -97,7 +95,7 @@ trashRouter.post("/files/:id/restore", withId, async (req, res) => {
     return rows[0];
   });
   if (!file) throw notFound("File");
-  res.json({ file });
+  res.json({ file: await toFile(file) });
 });
 
 trashRouter.post("/folders/:id/restore", withId, async (req, res) => {
@@ -132,8 +130,7 @@ trashRouter.post("/folders/:id/restore", withId, async (req, res) => {
   res.json({ folder });
 });
 
-// Only items in trash can be deleted permanently. The database removes a
-// folder's contents with it and queues the stored files for cleanup.
+// The database also deletes the contents and queues the stored files
 const deletePermanently = (table, label) => async (req, res) => {
   const rowCount = await withUserLock(req.userId, async (db) => {
     const result = await db.query(
