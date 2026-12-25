@@ -1,101 +1,90 @@
-import { useEffect, useState } from "react";
-import { FolderIcon, LinkIcon } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { FolderIcon, LinkIcon, ShieldCheckIcon } from "lucide-react";
+import { useParams } from "react-router-dom";
 import { formatBytes, getFileIcon } from "../assets/assets";
-import api from "../config/api";
-import { useApp } from "../context/AppContext";
+import api, { getErrorMessage } from "../config/api";
+import { usePageTitle } from "../hooks/usePageTitle";
 import FilePreview from "../components/drive/FilePreview";
-import { DownloadLink } from "../components/ui/DownloadLink";
+import PublicLayout from "../components/layout/PublicLayout";
+import DownloadButton from "../components/share/DownloadButton";
+import FolderContents from "../components/share/FolderContents";
+import UnlockForm from "../components/share/UnlockForm";
 import { EmptyState } from "../components/ui/EmptyState";
-import { SectionLabel } from "../components/ui/SectionLabel";
 import { Spinner } from "../components/ui/Spinner";
 
-const FolderContents = ({ files, canDownload }) => (
-  <>
-    <SectionLabel>Contents</SectionLabel>
-    {files.length === 0 ? (
-      <p className="py-8 text-center text-sm text-slate-500 border border-slate-200 rounded-xl">
-        This folder is empty
-      </p>
-    ) : (
-      <ul className="border border-slate-200 rounded-xl divide-y divide-slate-200 bg-slate-50/50">
-        {files.map((file) => (
-          <li key={file.id} className="flex items-center gap-3 px-4 py-3">
-            <span className="shrink-0">
-              {getFileIcon(file.mime_type, "size-5")}
-            </span>
-            <div className="flex-1 min-w-0">
-              {file.preview_url ? (
-                <a
-                  href={file.preview_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={file.name}
-                  className="block truncate text-sm font-medium text-slate-900 hover:text-green-600 transition"
-                >
-                  {file.name}
-                </a>
-              ) : (
-                <p
-                  title={file.name}
-                  className="truncate text-sm font-medium text-slate-900"
-                >
-                  {file.name}
-                </p>
-              )}
-              <p className="text-xs text-slate-500">{formatBytes(file.size)}</p>
-            </div>
-            {canDownload && (
-              <DownloadLink url={file.download_url} fileName={file.name} />
-            )}
-          </li>
-        ))}
-      </ul>
-    )}
-  </>
+const DownloadsLeft = ({ count }) => (
+  <div className="flex flex-col items-center gap-2 px-4 py-10 rounded-xl bg-slate-50 border border-slate-200 text-center">
+    <ShieldCheckIcon className="size-8 text-green-600" />
+    <p className="text-sm font-medium text-slate-900">
+      {count === 0 ? "No" : count} {count === 1 ? "download" : "downloads"} left
+    </p>
+    <p className="text-xs text-slate-500">
+      The owner limited how often this file can be downloaded, so it has no
+      preview.
+    </p>
+  </div>
 );
 
-// Public page behind a share link. It works without an account.
+// Public page behind a share link, which works without an account
 const SharedWithMe = () => {
   const { token } = useParams();
-  const { isAuthenticated } = useApp();
   const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // { title, message }
+  usePageTitle((data?.folder ?? data?.file)?.name ?? "Shared item");
 
-  useEffect(() => {
+  const showUsedUp = (message) => setError({ title: "Link used up", message });
+
+  // Returns a function that ignores the response if the page has moved on
+  const load = useCallback(() => {
     let isCurrent = true;
-    setData(null);
-    setError(null);
     api
       .get(`/api/shares/access/${token}`)
       .then((res) => isCurrent && setData(res.data))
       .catch((err) => {
-        if (isCurrent) {
-          setError(
-            err?.response?.data?.error || "This link could not be opened",
-          );
-        }
+        if (!isCurrent) return;
+        const message = getErrorMessage(err, "This link could not be opened");
+        if (err?.response?.status === 410) showUsedUp(message);
+        else setError({ title: "Link unavailable", message });
       });
     return () => {
       isCurrent = false;
     };
   }, [token]);
 
+  useEffect(() => {
+    setData(null);
+    setError(null);
+    return load();
+  }, [load]);
+
   const renderContent = () => {
     if (error) {
       return (
         <EmptyState
           icon={LinkIcon}
-          title="Link unavailable"
-          description={`${error}. Ask the owner for a new link.`}
+          title={error.title}
+          description={`${error.message}. Ask the owner for a new link.`}
         />
       );
     }
     if (!data) return <Spinner size="lg" />;
+    if (data.requires_password) {
+      return <UnlockForm token={token} onUnlock={load} />;
+    }
 
     const isFolder = data.resource_type === "folder";
     const resource = isFolder ? data.folder : data.file;
-    const canDownload = data.permission === "download";
+    const downloadsLeft = data.downloads_left;
+    const renderDownload = (file) =>
+      data.permission === "download" && (
+        <DownloadButton
+          token={token}
+          file={file}
+          disabled={downloadsLeft === 0}
+          onDownload={(downloads_left) => setData({ ...data, downloads_left })}
+          onUsedUp={showUsedUp}
+        />
+      );
 
     return (
       <div className="w-full max-w-2xl p-5 sm:p-8 bg-white border border-slate-200 rounded-3xl animate-fade-in">
@@ -119,38 +108,20 @@ const SharedWithMe = () => {
               {!isFolder && ` · ${formatBytes(resource.size)}`}
             </p>
           </div>
-          {!isFolder && canDownload && (
-            <DownloadLink url={data.file.download_url} fileName={resource.name} />
-          )}
+          {!isFolder && renderDownload(data.file)}
         </div>
-        {isFolder ? (
-          <FolderContents files={data.files} canDownload={canDownload} />
-        ) : (
+        {isFolder && (
+          <FolderContents files={data.files} renderDownload={renderDownload} />
+        )}
+        {!isFolder && downloadsLeft === null && (
           <FilePreview file={resource} url={data.file.preview_url} />
         )}
+        {downloadsLeft !== null && <DownloadsLeft count={downloadsLeft} />}
       </div>
     );
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <header className="h-16 shrink-0 px-4 md:px-6 flex items-center justify-between bg-white border-b border-slate-200">
-        <Link to="/" className="flex items-center gap-3">
-          <img src="/logo.svg" alt="" className="size-8" />
-          <span className="text-xl font-medium text-slate-900">CloudShare</span>
-        </Link>
-        <Link
-          to={isAuthenticated ? "/" : "/login"}
-          className="text-xs font-semibold text-green-600 hover:text-green-700 transition"
-        >
-          {isAuthenticated ? "My Drive" : "Sign In"}
-        </Link>
-      </header>
-      <main className="flex-1 flex items-center justify-center p-4 md:p-6">
-        {renderContent()}
-      </main>
-    </div>
-  );
+  return <PublicLayout>{renderContent()}</PublicLayout>;
 };
 
 export default SharedWithMe;
