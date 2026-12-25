@@ -92,6 +92,35 @@ test("visitors can send files into the request's folder", async () => {
   assert.equal((await owner.get("/api/auth/me")).data.user.storage_used, 7);
 });
 
+test("files can go into a folder that is already there", async () => {
+  const owner = await server.createUser();
+  const parent = await owner.createFolder("School");
+  const folder = await owner.createFolder("Essays", parent.id);
+  const requests = [
+    await createRequest(owner, { title: "Week 1", folder_id: folder.id }),
+    await createRequest(owner, { title: "Week 2", folder_id: folder.id }),
+  ];
+  assert.equal(requests[0].folder_name, "Essays");
+  await send(requests[0], [["one.txt", "1"]]);
+  await send(requests[1], [["two.txt", "2"]]);
+  assert.deepEqual(
+    await owner.names(`/api/files?folder_id=${folder.id}`, "files"),
+    ["one.txt", "two.txt"],
+  );
+  // No extra folders were made
+  assert.deepEqual(
+    await owner.names("/api/folders?parent_id=null", "folders"),
+    ["School"],
+  );
+
+  const create = (user, folder_id) =>
+    user.post("/api/requests", { title: "No", folder_id });
+  const stranger = await server.createUser();
+  assert.equal((await create(stranger, folder.id)).status, 404);
+  await owner.delete(`/api/folders/${folder.id}`);
+  assert.equal((await create(owner, folder.id)).status, 404);
+});
+
 test("bad uploads are rejected and leave nothing behind", async () => {
   const owner = await server.createUser();
   const request = await createRequest(owner);

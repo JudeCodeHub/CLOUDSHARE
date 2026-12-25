@@ -1,49 +1,28 @@
 import { useEffect, useState } from "react";
-import { FolderIcon, HardDriveIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api, { getErrorMessage } from "../../config/api";
+import { useFolderOptions } from "../../hooks/useFolderOptions";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Loader } from "../ui/Loader";
+import FolderPicker from "./FolderPicker";
 
-// Flattens the folder tree, without the moved folder and its contents
-const buildOptions = (folders, excludedId, parentId = null, depth = 1) =>
-  folders
-    .filter((f) => (f.parent_id || null) === parentId && f.id !== excludedId)
-    .flatMap((f) => [
-      { id: f.id, name: f.name, depth },
-      ...buildOptions(folders, excludedId, f.id, depth + 1),
-    ]);
+const MY_DRIVE = { id: null, name: "My Drive", depth: 0 };
 
 const MoveModal = ({ item, kind, onClose, onDone }) => {
   const isFolder = kind === "folder";
   const currentParentId = (isFolder ? item.parent_id : item.folder_id) || null;
 
-  const [options, setOptions] = useState(null);
+  const { options, hasError } = useFolderOptions(isFolder ? item.id : null);
   const [targetId, setTargetId] = useState(currentParentId);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    let isCurrent = true;
-    api
-      .get("/api/folders")
-      .then(({ data }) => {
-        if (!isCurrent) return;
-        setOptions([
-          { id: null, name: "My Drive", depth: 0 },
-          ...buildOptions(data.folders, isFolder ? item.id : null),
-        ]);
-      })
-      .catch(() => {
-        if (!isCurrent) return;
-        toast.error("Failed to load folders");
-        onClose();
-      });
-    return () => {
-      isCurrent = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mounted once per item
-  }, []);
+    if (!hasError) return;
+    toast.error("Failed to load folders");
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when loading fails
+  }, [hasError]);
 
   const handleMove = async () => {
     setIsSaving(true);
@@ -63,34 +42,15 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
   return (
     <Modal isOpen onClose={onClose} title={`Move "${item.name}"`}>
       {options ? (
-        <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 p-1.5">
-          {options.map((option) => {
-            const Icon = option.id ? FolderIcon : HardDriveIcon;
-            const isSelected = option.id === targetId;
-            return (
-              <button
-                key={option.id ?? "root"}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setTargetId(option.id)}
-                style={{ paddingLeft: `${12 + option.depth * 18}px` }}
-                className={`w-full flex items-center gap-2.5 pr-3 py-2.5 rounded-lg text-sm text-left transition ${
-                  isSelected
-                    ? "bg-green-50 text-green-700 font-medium"
-                    : "text-slate-700 hover:bg-slate-100"
-                }`}
-              >
-                <Icon className="size-4 shrink-0" />
-                <span className="truncate">{option.name}</span>
-                {option.id === currentParentId && (
-                  <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">
-                    Current location
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <FolderPicker
+          options={[
+            MY_DRIVE,
+            ...options.map((o) => ({ ...o, depth: o.depth + 1 })),
+          ]}
+          value={targetId}
+          onChange={setTargetId}
+          currentId={currentParentId}
+        />
       ) : (
         <Loader size="md" className="py-12" />
       )}

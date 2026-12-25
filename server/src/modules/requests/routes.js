@@ -4,10 +4,12 @@ import { z } from "zod";
 import { query, withUserLock } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 import { idParams, validate } from "../../middleware/validate.js";
+import { checkFolder } from "../folders/folders.js";
 import { REQUEST_STATUS } from "./requests.js";
 
 const SELECT_REQUESTS = `
-  SELECT r.id, r.token, r.title, r.message, r.folder_id, r.expires_at,
+  SELECT r.id, r.token, r.title, r.message, r.folder_id,
+    d.name AS folder_name, r.expires_at,
     r.created_at, r.updated_at, ${REQUEST_STATUS} AS status,
     count(f.id)::int AS file_count,
     coalesce(sum(f.size), 0)::bigint AS total_size
@@ -41,6 +43,8 @@ const createBody = z.object({
   title,
   message: message.default(null),
   expires_at: deadline.default(null),
+  // null makes a new folder with the name of the request
+  folder_id: z.uuid("Invalid folder").nullable().default(null),
 });
 
 // Only the fields that are sent are changed
@@ -67,21 +71,26 @@ requestsRouter.get("/", async (req, res) => {
   res.json({ requests: rows });
 });
 
-// Also creates the folder that receives the files
+const createFolder = async (db, userId, name) => {
+  const { rows } = await db.query(
+    "INSERT INTO folders (owner_id, name) VALUES ($1, $2) RETURNING id",
+    [userId, name],
+  );
+  return rows[0].id;
+};
+
 requestsRouter.post("/", validate({ body: createBody }), async (req, res) => {
-  const { title, message, expires_at } = req.valid.body;
+  const { title, message, expires_at, folder_id } = req.valid.body;
   const id = await withUserLock(req.userId, async (db) => {
-    const folder = await db.query(
-      "INSERT INTO folders (owner_id, name) VALUES ($1, $2) RETURNING id",
-      [req.userId, title],
-    );
+    await checkFolder(db, req.userId, folder_id);
+    const folderId = folder_id ?? (await createFolder(db, req.userId, title));
     const { rows } = await db.query(
       `INSERT INTO file_requests
          (owner_id, folder_id, token, title, message, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
         req.userId,
-        folder.rows[0].id,
+        folderId,
         randomBytes(24).toString("base64url"),
         title,
         message,

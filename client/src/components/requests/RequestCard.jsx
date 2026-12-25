@@ -81,6 +81,7 @@ const RequestCard = ({ request, onEdit, onToggle, onDelete }) => {
       </div>
 
       <div className="mt-3 space-y-1 text-xs text-slate-500">
+        <Detail label="Folder">{request.folder_name}</Detail>
         <Detail label="Files">
           {request.file_count}
           {request.file_count > 0 && ` · ${formatBytes(request.total_size)}`}

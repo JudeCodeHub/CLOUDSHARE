@@ -12,6 +12,7 @@ import {
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { LinkField } from "../ui/LinkField";
+import RequestFolderField from "./RequestFolderField";
 
 // Creates a file request and then shows its link, or edits an existing one
 const RequestModal = ({ request, onClose, onSaved }) => {
@@ -20,8 +21,13 @@ const RequestModal = ({ request, onClose, onSaved }) => {
   const [expiry, setExpiry] = useState(() =>
     getInitialExpiry(request?.expires_at),
   );
+  const [folderChoice, setFolderChoice] = useState("new");
+  const [folderId, setFolderId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [created, setCreated] = useState(null);
+
+  const usesExisting = folderChoice === "existing";
+  const isComplete = title.trim() && (!usesExisting || folderId);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,7 +40,10 @@ const RequestModal = ({ request, onClose, onSaved }) => {
     try {
       const { data } = request
         ? await api.patch(`/api/requests/${request.id}`, body)
-        : await api.post("/api/requests", body);
+        : await api.post("/api/requests", {
+            ...body,
+            folder_id: usesExisting ? folderId : null,
+          });
       onSaved();
       if (request) {
         toast.success("Request updated");
@@ -51,11 +60,16 @@ const RequestModal = ({ request, onClose, onSaved }) => {
   if (created) {
     const url = getRequestUrl(created.token);
     return (
-      <Modal isOpen onClose={onClose} title="Your request is ready">
+      <Modal
+        isOpen
+        onClose={onClose}
+        title="Your request is ready"
+        maxWidth="max-w-xl"
+      >
         <div className="space-y-5">
           <p className="text-sm text-slate-600">
             Send this link to anyone who should give you files. They will arrive
-            in the new folder &quot;{created.title}&quot; in My Drive.
+            in the folder &quot;{created.folder_name}&quot;.
           </p>
           <LinkField label="Request link" url={url} />
           <div className="flex items-center justify-end gap-3">
@@ -76,6 +90,7 @@ const RequestModal = ({ request, onClose, onSaved }) => {
       isOpen
       onClose={onClose}
       title={request ? "Edit request" : "New file request"}
+      maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
@@ -87,6 +102,14 @@ const RequestModal = ({ request, onClose, onSaved }) => {
           autoFocus
           required
         />
+        {!request && (
+          <RequestFolderField
+            choice={folderChoice}
+            onChoose={setFolderChoice}
+            folderId={folderId}
+            onFolderChange={setFolderId}
+          />
+        )}
         <label className="block text-xs font-medium text-slate-700">
           <span className="block mb-1.5">Message (optional)</span>
           <textarea
@@ -109,7 +132,7 @@ const RequestModal = ({ request, onClose, onSaved }) => {
           <Button variant="ghost" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button type="submit" isLoading={isSaving} disabled={!title.trim()}>
+          <Button type="submit" isLoading={isSaving} disabled={!isComplete}>
             {request ? "Save changes" : "Create request"}
           </Button>
         </div>
