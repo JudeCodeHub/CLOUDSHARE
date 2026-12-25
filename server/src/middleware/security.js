@@ -42,6 +42,12 @@ export const emailLimiter = limiter({
   limit: env.AUTH_RATE_LIMIT,
 });
 
+// Each attempt makes the server ask Google
+export const googleLimiter = limiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+});
+
 // Slows down guessing the password of a share link
 export const unlockLimiter = limiter({
   windowMs: 15 * 60 * 1000,

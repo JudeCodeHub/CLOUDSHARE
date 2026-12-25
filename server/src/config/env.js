@@ -22,6 +22,9 @@ const schema = z.object({
   // Sends the emails for forgotten passwords
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("CloudShare <onboarding@resend.dev>"),
+  // Both are needed for "Continue with Google"
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
@@ -46,4 +49,5 @@ export const isProduction = env.NODE_ENV === "production";
 export const features = {
   // During development, emails are printed in the terminal
   password_reset: !isProduction || !!env.RESEND_API_KEY,
+  google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
 };
