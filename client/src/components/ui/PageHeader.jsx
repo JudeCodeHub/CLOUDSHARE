@@ -1,4 +1,10 @@
-export function PageHeader({ icon: Icon, title, description, danger = false, action }) {
+export function PageHeader({
+  icon: Icon,
+  title,
+  description,
+  danger = false,
+  action,
+}) {
   return (
     <div className="flex items-center justify-between gap-4 mb-6">
       <div className="flex items-center gap-3">
