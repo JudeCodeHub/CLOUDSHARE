@@ -16,7 +16,7 @@ const App = () => {
   return (
     <>
       <Toaster
-        position="bottom-right"
+        position="bottom-left"
         toastOptions={{
           className: "bg-raised! text-slate-900! border border-slate-200",
         }}

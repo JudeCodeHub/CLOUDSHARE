@@ -42,6 +42,7 @@ const Drive = () => {
     searchQuery,
     setSearchQuery,
     uploadFiles,
+    uploadVersion,
   } = useApp();
 
   // Which folder the last finished fetch was for, and whether it succeeded
@@ -66,7 +67,8 @@ const Drive = () => {
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [folderId, fetchDriveContent, searchQuery]);
+    // Also reloads when uploadVersion says that new files were saved
+  }, [folderId, fetchDriveContent, searchQuery, uploadVersion]);
 
   useThumbnailRefresh(files, folderId, fetchDriveContent);
 
