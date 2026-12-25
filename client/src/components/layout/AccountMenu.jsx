@@ -15,7 +15,7 @@ const AccountMenu = () => {
           <button
             type="button"
             aria-label="Account menu"
-            className="size-9 rounded-full bg-green-600 text-white font-semibold text-sm flex items-center justify-center border border-green-700 hover:bg-green-700 transition"
+            className="size-9 rounded-full bg-green-600 text-white font-semibold text-sm flex items-center justify-center border border-green-700 hover:bg-green-700 dark:bg-brand dark:border-brand dark:hover:bg-brand-hover transition"
           >
             {user?.name?.charAt(0).toUpperCase() || (
               <UserIcon className="size-4" />
@@ -31,7 +31,7 @@ const AccountMenu = () => {
           icon={KeyRoundIcon}
           onClick={() => setIsPasswordOpen(true)}
         >
-          Change password
+          {user?.has_password ? "Change password" : "Set a password"}
         </DropdownItem>
         <DropdownItem icon={LogOutIcon} danger onClick={logout}>
           Log out
