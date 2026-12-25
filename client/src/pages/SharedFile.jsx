@@ -96,11 +96,6 @@ const SharedFile = () => {
 
   return (
     <>
-      <PageHeader
-        icon={UsersIcon}
-        title="Shared Links"
-        description="Share links you have created"
-      />
       {renderContent()}
       <ConfirmDialog
         isOpen={!!shareToRevoke}
