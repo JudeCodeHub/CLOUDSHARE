@@ -8,8 +8,7 @@ export const itemName = z
   .min(1, "Name is required")
   .max(255, "Name is too long");
 
-// Checks parts of the request and puts the parsed values in req.valid, e.g.
-// validate({ params: idParams, body: z.object({ name: itemName }) })
+// Puts the checked parts of the request in req.valid
 export const validate = (schemas) => (req, _res, next) => {
   req.valid = {};
   for (const [part, schema] of Object.entries(schemas)) {

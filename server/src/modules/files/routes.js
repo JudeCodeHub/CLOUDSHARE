@@ -4,9 +4,9 @@ import { query, withUserLock } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 import { fileSort, searchText } from "../../lib/sorting.js";
 import { idParams, itemName, validate } from "../../middleware/validate.js";
-import { getFileUrls } from "../../storage/s3.js";
+import { getDownloadUrl, getPreviewUrl } from "../../storage/s3.js";
 import { checkFolder, folderRef } from "../folders/folders.js";
-import { FILE_COLUMNS } from "./files.js";
+import { FILE_COLUMNS, toFile, toFiles } from "./files.js";
 
 export const filesRouter = Router();
 
@@ -29,7 +29,7 @@ filesRouter.get(
        ORDER BY ${sort}`,
       [req.userId, folder_id === undefined, folder_id ?? null, search],
     );
-    res.json({ files: rows });
+    res.json({ files: await toFiles(rows) });
   },
 );
 
@@ -43,7 +43,12 @@ filesRouter.get(
       [req.valid.params.id, req.userId],
     );
     if (rows.length === 0) throw notFound("File");
-    res.json(await getFileUrls(rows[0]));
+    const [preview_url, download_url] = await Promise.all([
+      getPreviewUrl(rows[0]),
+      // The owner may leave the preview open for a while before downloading
+      getDownloadUrl(rows[0], 60 * 60),
+    ]);
+    res.json({ preview_url, download_url });
   },
 );
 
@@ -58,7 +63,7 @@ filesRouter.patch(
       [req.valid.params.id, req.userId, req.valid.body.name],
     );
     if (rows.length === 0) throw notFound("File");
-    res.json({ file: rows[0] });
+    res.json({ file: await toFile(rows[0]) });
   },
 );
 
@@ -78,6 +83,6 @@ filesRouter.patch(
       return rows[0];
     });
     if (!file) throw notFound("File");
-    res.json({ file });
+    res.json({ file: await toFile(file) });
   },
 );
