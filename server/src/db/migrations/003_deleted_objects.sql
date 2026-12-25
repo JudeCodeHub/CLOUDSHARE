@@ -1,6 +1,4 @@
--- Objects waiting to be removed from storage. The trigger also covers files that
--- are deleted through their folder or owner, and the row is only saved if the
--- delete itself is, so no object is lost or removed too early.
+-- Files to remove from storage, saved in the same transaction as the delete
 CREATE TABLE deleted_objects (
   s3_key TEXT PRIMARY KEY,
   queued_at TIMESTAMPTZ NOT NULL DEFAULT now()
