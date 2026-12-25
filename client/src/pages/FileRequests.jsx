@@ -10,7 +10,6 @@ import RequestModal from "../components/requests/RequestModal";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PageHeader } from "../components/ui/PageHeader";
 import { Loader } from "../components/ui/Loader";
 
 const FileRequests = () => {
@@ -123,6 +122,9 @@ const FileRequests = () => {
 
   return (
     <>
+      {requests?.length > 0 && !hasError && (
+        <div className="flex justify-end mb-6">{newButton}</div>
+      )}
       {renderContent()}
       {form && (
         <RequestModal
