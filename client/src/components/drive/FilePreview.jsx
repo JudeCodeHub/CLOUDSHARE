@@ -1,8 +1,9 @@
 import { getFileIcon } from "../../assets/assets";
 
-// Shows a file inline when the browser can display its type
+// Shows a file inline. The server sends no preview url for types that a browser
+// can't display.
 const FilePreview = ({ file, url }) => {
-  const mime = file.mime_type || "";
+  const mime = (url && file.mime_type) || "";
 
   if (mime.startsWith("image/")) {
     return (
