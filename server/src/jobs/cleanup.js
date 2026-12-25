@@ -4,7 +4,7 @@ import { deleteObjects } from "../storage/s3.js";
 const BATCH_SIZE = 1000; // The most S3 accepts in one request
 const INTERVAL_MS = 60 * 60 * 1000;
 
-export const purgeDeletedObjects = async () => {
+const purgeDeletedObjects = async () => {
   while (true) {
     const { rows } = await query(
       "SELECT s3_key FROM deleted_objects ORDER BY queued_at LIMIT $1",
@@ -13,7 +13,9 @@ export const purgeDeletedObjects = async () => {
     if (rows.length === 0) return;
 
     const removed = await deleteObjects(rows.map((row) => row.s3_key));
-    await query("DELETE FROM deleted_objects WHERE s3_key = ANY($1)", [removed]);
+    await query("DELETE FROM deleted_objects WHERE s3_key = ANY($1)", [
+      removed,
+    ]);
     // Leave failures, and anything after them, for the next run
     if (removed.length < rows.length) return;
   }
@@ -36,11 +38,18 @@ export const queueObjectDeletion = async (keys) => {
   purgeInBackground();
 };
 
-const runCleanup = () => {
-  purgeInBackground();
-  query("DELETE FROM sessions WHERE expires_at <= now()").catch((error) =>
-    console.error("Session cleanup failed:", error),
-  );
+const deleteExpired = async () => {
+  await query("DELETE FROM sessions WHERE expires_at <= now()");
+  await query("DELETE FROM password_resets WHERE expires_at <= now()");
+};
+
+const runCleanup = async () => {
+  try {
+    await deleteExpired();
+    await purgeDeletedObjects();
+  } catch (error) {
+    console.error("Cleanup failed:", error);
+  }
 };
 
 export const startCleanupJob = () => {
