@@ -1,22 +1,23 @@
 import { useRef } from "react";
 import { FolderPlusIcon, HardDriveUploadIcon, PlusIcon } from "lucide-react";
 import { useApp } from "../../context/AppContext";
+import { Button } from "../ui/Button";
 import { Dropdown, DropdownItem } from "../ui/Dropdown";
 
-const NewItemMenu = ({ onCreateFolder, onUpload }) => {
-  const { currentFolderId, isUploading, uploadFiles } = useApp();
+// Adds files and folders to the folder that is open
+const NewItemMenu = ({ folderId, onCreateFolder }) => {
+  const { isUploading, uploadFiles } = useApp();
   const fileInputRef = useRef(null);
 
   const handleFilesSelected = (e) => {
     const selected = Array.from(e.target.files);
     // Reset so picking the same file again still fires onChange
     e.target.value = "";
-    uploadFiles(selected, currentFolderId);
-    onUpload();
+    uploadFiles(selected, folderId);
   };
 
   return (
-    <div className="p-4">
+    <div className="shrink-0">
       <input
         type="file"
         ref={fileInputRef}
@@ -26,17 +27,11 @@ const NewItemMenu = ({ onCreateFolder, onUpload }) => {
       />
       <Dropdown
         trigger={
-          <button
-            type="button"
-            disabled={isUploading}
-            className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-green-500 hover:bg-green-600 dark:bg-brand dark:hover:bg-brand-hover text-white font-semibold text-sm rounded-lg transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <PlusIcon className="size-5" />
-            <span>New Item</span>
-          </button>
+          <Button icon={PlusIcon} disabled={isUploading}>
+            New Item
+          </Button>
         }
-        align="left"
-        className="w-32"
+        className="w-40"
       >
         <DropdownItem
           icon={HardDriveUploadIcon}

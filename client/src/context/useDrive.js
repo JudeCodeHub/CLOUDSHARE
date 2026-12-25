@@ -31,7 +31,6 @@ const toBreadcrumbs = (ancestors, folder) =>
 
 // The open folder with its contents, and how they are searched and sorted
 export const useDrive = (isAuthenticated) => {
-  const [currentFolder, setCurrentFolder] = useState(null);
   const [breadcrumbs, setBreadcrumbs] = useState([MY_DRIVE]);
   const [folders, setFolders] = useState([]);
   const [files, setFiles] = useState([]);
@@ -51,7 +50,6 @@ export const useDrive = (isAuthenticated) => {
         setFolders(content.folders);
         setFiles(content.files);
         setBreadcrumbs(toBreadcrumbs(content.ancestors, content.folder));
-        setCurrentFolder(content.folder);
         return true;
       } catch (error) {
         if (isOutdated()) return;
@@ -63,8 +61,6 @@ export const useDrive = (isAuthenticated) => {
   );
 
   return {
-    currentFolderId: currentFolder?.id ?? null,
-    setCurrentFolder,
     breadcrumbs,
     folders,
     files,

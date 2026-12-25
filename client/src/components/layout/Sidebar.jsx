@@ -1,7 +1,6 @@
 import { HardDriveIcon, InboxIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
-import NewItemMenu from "./NewItemMenu";
 import StorageUsage from "./StorageUsage";
 
 const NAV_ITEMS = [
@@ -27,7 +26,7 @@ const NavItem = ({ label, path, icon: Icon, isActive, onClick }) => (
   </Link>
 );
 
-const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
+const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
   const { setSearchQuery } = useApp();
   const { pathname } = useLocation();
   const close = () => setIsMobileOpen(false);
@@ -56,15 +55,7 @@ const Sidebar = ({ onCreateFolderClick, isMobileOpen, setIsMobileOpen }) => {
           </div>
         </div>
 
-        <NewItemMenu
-          onUpload={close}
-          onCreateFolder={() => {
-            close();
-            onCreateFolderClick();
-          }}
-        />
-
-        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => (
             <NavItem
               key={item.path}
