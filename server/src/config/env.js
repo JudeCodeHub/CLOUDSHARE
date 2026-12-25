@@ -22,11 +22,6 @@ const schema = z.object({
   // Sends the emails for forgotten passwords
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("CloudShare <onboarding@resend.dev>"),
-  // Turns on Ask AI
-  ANTHROPIC_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().default("claude-opus-5-6"),
-  AI_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
-  AI_DAILY_TOTAL: z.coerce.number().int().positive().default(200),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
@@ -51,5 +46,4 @@ export const isProduction = env.NODE_ENV === "production";
 export const features = {
   // During development, emails are printed in the terminal
   password_reset: !isProduction || !!env.RESEND_API_KEY,
-  ai: !!env.ANTHROPIC_API_KEY,
 };

@@ -12,7 +12,6 @@ CloudShare is a cloud storage and file-sharing web app. Users can upload files, 
 - **Share links:** with a password, an expiry date and a download limit
 - **File requests:** a link where anyone can send you files
 - **Image thumbnails:** made in the background after an upload
-- **Ask AI:** questions about your documents, answered by Claude
 
 | Protected share link | File request for visitors |
 |---|---|
@@ -29,9 +28,8 @@ flowchart LR
   API -->|users, folders, jobs| DB[(PostgreSQL)]
   API -->|stores uploads| S3[(S3 storage)]
   Browser -->|"downloads and previews<br/>through signed links"| S3
-  DB -->|next job| Worker["Background worker<br/>thumbnails and file text"]
+  DB -->|next job| Worker["Background worker<br/>thumbnails"]
   Worker --> S3
-  API -->|"questions and<br/>matching passages"| Claude["Claude API"]
 ```
 
 A few details worth a look:
@@ -71,7 +69,7 @@ You need Node.js 22.9 or newer and Docker.
 
 4. Open http://localhost:5173 and create an account.
 
-The settings for emails and for Ask AI are explained in `server/.env.example`. Emails are printed in the server's terminal until you add a key.
+The settings for emails are explained in `server/.env.example`. Emails are printed in the server's terminal until you add a key.
 
 Run `npm run setup` again whenever a new database migration is added.
 
@@ -84,7 +82,7 @@ cd server
 npm test
 ```
 
-The tests use separate databases (`cloudshare_..._test`) and a separate storage bucket (`cloudshare-test`), so your local data is not affected. They never call Resend or Claude.
+The tests use separate databases (`cloudshare_..._test`) and a separate storage bucket (`cloudshare-test`), so your local data is not affected. They never send real emails.
 
 GitHub runs them on every push, and also builds the frontend and the Docker image.
 
@@ -102,7 +100,7 @@ It prepares the database and the storage bucket each time it starts. `production
 - `DATABASE_URL`: your production PostgreSQL database
 - `S3_*`: your AWS S3 settings, as explained in that file
 - `CLIENT_URL`: the public address of the app
-- `RESEND_API_KEY`, `EMAIL_FROM` and `ANTHROPIC_API_KEY` for the optional features
+- `RESEND_API_KEY` and `EMAIL_FROM` for password reset emails
 - `TRUST_PROXY=1` when the app runs behind one reverse proxy or load balancer, as on most hosting platforms
 
 Leave out `NODE_ENV`, which the image sets itself. The app must be opened over HTTPS, because the login cookie is not sent over plain HTTP.

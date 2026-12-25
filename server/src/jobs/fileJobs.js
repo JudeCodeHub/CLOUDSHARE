@@ -1,6 +1,4 @@
-import { features } from "../config/env.js";
 import { query } from "../db/pool.js";
-import { indexText } from "./indexText.js";
 import { makeThumbnail } from "./makeThumbnail.js";
 
 // A job queue in PostgreSQL that several servers can share
@@ -17,29 +15,20 @@ const IMAGE_TYPES = new Set([
   "image/avif",
 ]);
 
-const hasText = (type) =>
-  type.startsWith("text/") ||
-  type === "application/json" ||
-  type === "application/pdf";
-
-const getJobKinds = ({ mime_type, size }) => {
-  const kinds = [];
-  if (IMAGE_TYPES.has(mime_type) && size <= 30 * MB) kinds.push("thumbnail");
-  if (hasText(mime_type) && size <= 20 * MB) kinds.push("text");
-  return kinds;
-};
+const needsThumbnail = ({ mime_type, size }) =>
+  IMAGE_TYPES.has(mime_type) && size <= 30 * MB;
 
 // Call this in the transaction that saves the file, then runFileJobs() after it
-export const addFileJobs = (db, file) =>
-  db.query(
-    "INSERT INTO file_jobs (file_id, kind) SELECT $1, unnest($2::text[])",
-    [file.id, getJobKinds(file)],
+export const addFileJobs = async (db, file) => {
+  if (!needsThumbnail(file)) return;
+  await db.query(
+    "INSERT INTO file_jobs (file_id, kind) VALUES ($1, 'thumbnail')",
+    [file.id],
   );
+};
 
 const HANDLERS = {
   thumbnail: makeThumbnail,
-  // Without AI nothing reads the text. The jobs wait until it is turned on.
-  ...(features.ai && { text: indexText }),
 };
 
 // SKIP LOCKED makes two workers take two different jobs

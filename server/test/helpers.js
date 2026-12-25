@@ -22,9 +22,6 @@ Object.assign(process.env, {
   AUTH_RATE_LIMIT: "5",
   // Never real services: the tests that need them answer the calls themselves
   RESEND_API_KEY: "test-key",
-  ANTHROPIC_API_KEY: "test-key",
-  ANTHROPIC_BASE_URL: "http://localhost:9",
-  AI_DAILY_LIMIT: "6",
   // Lets each test user have its own address, and so its own rate limit
   TRUST_PROXY: "1",
 });
