@@ -4,7 +4,7 @@ import LandingButton from "./LandingButton";
 import SectionHeading from "./SectionHeading";
 import { useReveal } from "./useReveal";
 
-// Sample plans, until payments are built. Only the free one exists.
+// Payments are not built yet, so only the free plan can be chosen
 const PLANS = [
   {
     name: "Free",
@@ -13,34 +13,34 @@ const PLANS = [
     yearly: 0,
     features: [
       "1 GB of storage",
-      "Files up to 500 MB",
-      "Share links and file requests",
-      "Folder icons and colors",
+      "Files up to 100 MB",
+      "10 AI requests a day",
+      "2 open file requests",
     ],
     isAvailable: true,
   },
   {
-    name: "Pro",
+    name: "Standard",
     text: "For people who share a lot",
-    monthly: 6,
-    yearly: 5,
+    monthly: 5,
+    yearly: 4,
     features: [
-      "100 GB of storage",
-      "Files up to 5 GB",
-      "Everything in Free",
-      "More questions for the AI",
+      "50 GB of storage",
+      "Files up to 500 MB",
+      "50 AI requests a day",
+      "20 open file requests",
     ],
   },
   {
-    name: "Team",
-    text: "For small teams",
-    monthly: 14,
-    yearly: 12,
+    name: "Pro",
+    text: "For big files and daily work",
+    monthly: 12,
+    yearly: 10,
     features: [
-      "1 TB of storage",
-      "Files up to 20 GB",
-      "Everything in Pro",
-      "Shared team folders",
+      "200 GB of storage",
+      "Files up to 2 GB",
+      "200 AI requests a day",
+      "Unlimited file requests",
     ],
   },
 ];

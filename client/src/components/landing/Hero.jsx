@@ -10,7 +10,7 @@ import LandingButton from "./LandingButton";
 
 const FACTS = [
   { value: "1 GB", label: "free storage", icon: HardDriveIcon },
-  { value: "500 MB", label: "for each file", icon: FileUpIcon },
+  { value: "100 MB", label: "for each file", icon: FileUpIcon },
   { value: "No account", label: "to send you files", icon: UserRoundCheckIcon },
 ];
 
