@@ -70,6 +70,14 @@ export const useAuth = () => {
     }
   };
 
+  // The window that asks for the password shows the errors
+  const deleteAccount = async (confirmation) => {
+    await api.post("/api/auth/delete-account", confirmation);
+    setUser(null);
+    setDidLogOut(true);
+    toast.success("Your account was deleted");
+  };
+
   return {
     user,
     setUser,
@@ -77,6 +85,7 @@ export const useAuth = () => {
     login,
     register,
     logout,
+    deleteAccount,
     didLogOut,
     isLoading,
     isAuthenticated: !!user,

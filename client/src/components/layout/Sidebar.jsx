@@ -1,4 +1,10 @@
-import { HardDriveIcon, InboxIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import {
+  HardDriveIcon,
+  InboxIcon,
+  SettingsIcon,
+  Trash2Icon,
+  UsersIcon,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import StorageUsage from "./StorageUsage";
@@ -10,8 +16,11 @@ const NAV_ITEMS = [
   { label: "Trash", path: "/trash", icon: Trash2Icon },
 ];
 
+const SETTINGS = { label: "Settings", path: "/settings", icon: SettingsIcon };
+
 const isActivePath = (path, pathname) =>
-  pathname === path || (path === "/" && pathname.startsWith("/drive"));
+  pathname === path ||
+  pathname.startsWith(path === "/" ? "/drive/" : `${path}/`);
 
 const NavItem = ({ label, path, icon: Icon, isActive, onClick }) => (
   <Link
@@ -30,6 +39,18 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
   const { setSearchQuery } = useApp();
   const { pathname } = useLocation();
   const close = () => setIsMobileOpen(false);
+
+  const renderItem = (item) => (
+    <NavItem
+      key={item.path}
+      {...item}
+      isActive={isActivePath(item.path, pathname)}
+      onClick={() => {
+        setSearchQuery("");
+        close();
+      }}
+    />
+  );
 
   return (
     <>
@@ -55,18 +76,9 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => (
-            <NavItem
-              key={item.path}
-              {...item}
-              isActive={isActivePath(item.path, pathname)}
-              onClick={() => {
-                setSearchQuery("");
-                close();
-              }}
-            />
-          ))}
+        <nav className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
+          {NAV_ITEMS.map(renderItem)}
+          <div className="mt-auto">{renderItem(SETTINGS)}</div>
         </nav>
 
         <StorageUsage />

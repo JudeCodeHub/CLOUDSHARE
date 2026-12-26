@@ -18,10 +18,19 @@ export const AppProvider = ({ children }) => {
   // null until it is opened for the first time
   const [isAssistantOpen, setIsAssistantOpen] = useState(null);
 
-  const logout = async () => {
-    await auth.logout();
+  const resetApp = () => {
     setIsAssistantOpen(null);
     drive.setSearchQuery("");
+  };
+
+  const logout = async () => {
+    await auth.logout();
+    resetApp();
+  };
+
+  const deleteAccount = async (confirmation) => {
+    await auth.deleteAccount(confirmation);
+    resetApp();
   };
 
   const value = {
@@ -30,6 +39,7 @@ export const AppProvider = ({ children }) => {
     ...drive,
     ...upload,
     logout,
+    deleteAccount,
     isAssistantOpen,
     setIsAssistantOpen,
   };

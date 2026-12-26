@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
-import { CameraIcon, KeyRoundIcon, LogOutIcon } from "lucide-react";
+import { useRef } from "react";
+import { CameraIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { useAvatarUpload } from "../../hooks/useAvatarUpload";
 import { Avatar } from "../ui/Avatar";
 import { Dropdown, DropdownItem } from "../ui/Dropdown";
+import { PictureInput } from "../ui/PictureInput";
 import { Spinner } from "../ui/Spinner";
-import ChangePasswordModal from "./ChangePasswordModal";
 
 // Shows a camera on hover. Touch screens have no hover, so there it always shows.
 const PictureButton = ({ user, disabled, onClick }) => {
@@ -29,27 +30,19 @@ const PictureButton = ({ user, disabled, onClick }) => {
 };
 
 const AccountMenu = () => {
-  const { user, logout } = useApp();
+  const { user, logout, setSearchQuery } = useApp();
+  const navigate = useNavigate();
   const { isSaving, uploadAvatar } = useAvatarUpload();
-  const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const pictureInputRef = useRef(null);
 
-  const handlePictureSelected = (e) => {
-    const [file] = e.target.files;
-    // Reset so picking the same picture again still fires onChange
-    e.target.value = "";
-    if (file) uploadAvatar(file);
+  const openSettings = () => {
+    setSearchQuery("");
+    navigate("/settings");
   };
 
   return (
     <>
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        ref={pictureInputRef}
-        onChange={handlePictureSelected}
-        className="hidden"
-      />
+      <PictureInput inputRef={pictureInputRef} onSelect={uploadAvatar} />
       <Dropdown
         trigger={
           <button
@@ -80,19 +73,13 @@ const AccountMenu = () => {
             <p className="text-xs text-slate-500 truncate">{user?.email}</p>
           </div>
         </div>
-        <DropdownItem
-          icon={KeyRoundIcon}
-          onClick={() => setIsPasswordOpen(true)}
-        >
-          {user?.has_password ? "Change password" : "Set a password"}
+        <DropdownItem icon={SettingsIcon} onClick={openSettings}>
+          Settings
         </DropdownItem>
         <DropdownItem icon={LogOutIcon} danger onClick={logout}>
           Log out
         </DropdownItem>
       </Dropdown>
-      {isPasswordOpen && (
-        <ChangePasswordModal onClose={() => setIsPasswordOpen(false)} />
-      )}
     </>
   );
 };
