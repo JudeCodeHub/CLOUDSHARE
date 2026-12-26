@@ -1,15 +1,6 @@
-import { SectionLabel } from "../ui/SectionLabel";
 import FileCard from "./FileCard";
 import FolderCard from "./FolderCard";
-
-const Section = ({ title, children }) => (
-  <section>
-    <SectionLabel>{title}</SectionLabel>
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {children}
-    </div>
-  </section>
-);
+import GridSection from "./GridSection";
 
 const DriveGrid = ({
   folders,
@@ -22,7 +13,7 @@ const DriveGrid = ({
 }) => (
   <div className="space-y-6">
     {folders.length > 0 && (
-      <Section title="Folders">
+      <GridSection title="Folders">
         {folders.map((folder) => (
           <FolderCard
             key={folder.id}
@@ -31,10 +22,10 @@ const DriveGrid = ({
             {...folderActions}
           />
         ))}
-      </Section>
+      </GridSection>
     )}
     {files.length > 0 && (
-      <Section title="Files">
+      <GridSection title="Files">
         {files.map((file) => (
           <FileCard
             key={file.id}
@@ -46,7 +37,7 @@ const DriveGrid = ({
             {...fileActions}
           />
         ))}
-      </Section>
+      </GridSection>
     )}
   </div>
 );

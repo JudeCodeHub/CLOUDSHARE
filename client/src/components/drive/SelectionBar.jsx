@@ -1,24 +1,32 @@
-import { DownloadIcon, FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 
-const BarButton = ({ icon: Icon, label, danger = false, onClick }) => (
+const BarButton = ({
+  icon: Icon,
+  label,
+  danger = false,
+  disabled,
+  onClick,
+}) => (
   <button
     type="button"
     aria-label={label}
     title={label}
+    disabled={disabled}
     onClick={onClick}
-    className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition ${
+    className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition disabled:opacity-50 ${
       danger
         ? "text-red-600 hover:bg-red-50 hover:text-red-700"
         : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
     }`}
   >
     <Icon className="size-4 shrink-0" />
-    <span className="hidden xl:inline">{label}</span>
+    <span className="hidden @4xl:inline">{label}</span>
   </button>
 );
 
-// Takes the place of the folder path while selecting
-const SelectionBar = ({ selection, onDownload, onMove, onTrash }) => (
+// Takes the place of the folder path while selecting.
+// actions: [{ icon, label, danger, onClick }]
+const SelectionBar = ({ selection, actions }) => (
   <div
     role="toolbar"
     aria-label="Selected items"
@@ -49,14 +57,9 @@ const SelectionBar = ({ selection, onDownload, onMove, onTrash }) => (
       </button>
     )}
     <div className="flex items-center gap-1 ml-auto">
-      <BarButton icon={DownloadIcon} label="Download" onClick={onDownload} />
-      <BarButton icon={FolderInputIcon} label="Move to..." onClick={onMove} />
-      <BarButton
-        icon={Trash2Icon}
-        label="Move to trash"
-        danger
-        onClick={onTrash}
-      />
+      {actions.map((action) => (
+        <BarButton key={action.label} {...action} />
+      ))}
     </div>
   </div>
 );

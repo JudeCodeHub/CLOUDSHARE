@@ -22,8 +22,8 @@ export function ItemDropdown({
   onMove,
   onDelete,
 }) {
-  // Large screens show these actions as buttons next to the menu
-  const outerClassName = hasOuterButtons ? "lg:hidden" : "";
+  // Wide lists show these actions as buttons next to the menu
+  const outerClassName = hasOuterButtons ? "@2xl:hidden" : "";
 
   return (
     <div onClick={(e) => e.stopPropagation()}>
