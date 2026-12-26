@@ -1,38 +1,19 @@
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 import { query } from "../db/pool.js";
+import { resizeImage } from "../lib/images.js";
 import { getObject, uploadObject } from "../storage/s3.js";
 import { queueObjectDeletion } from "./cleanup.js";
 
 const MAX_SIDE = 480;
-const MAX_PIXELS = 50_000_000;
-
-// Uploads can lie about their type, so allow only formats that are safe to open
-sharp.block({ operation: ["VipsForeignLoad"] });
-sharp.unblock({
-  operation: [
-    "VipsForeignLoadJpeg",
-    "VipsForeignLoadPng",
-    "VipsForeignLoadWebp",
-    "VipsForeignLoadNsgif",
-    "VipsForeignLoadHeif",
-  ],
-});
-sharp.concurrency(1);
-
-const shrink = (image) =>
-  sharp(image, { limitInputPixels: MAX_PIXELS })
-    .autoOrient()
-    .resize(MAX_SIDE, MAX_SIDE, { fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 75 })
-    .timeout({ seconds: 20 })
-    .toBuffer();
 
 export const makeThumbnail = async (file) => {
   const image = await getObject(file.s3_key);
   let thumbnail;
   try {
-    thumbnail = await shrink(image);
+    thumbnail = await resizeImage(image, MAX_SIDE, {
+      fit: "inside",
+      withoutEnlargement: true,
+    });
   } catch (error) {
     // Trying again won't repair a broken image, so the card keeps its icon
     console.warn(`No thumbnail for file ${file.id}: ${error.message}`);
