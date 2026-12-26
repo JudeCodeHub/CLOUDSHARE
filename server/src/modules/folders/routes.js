@@ -9,6 +9,7 @@ import {
   createFolder,
   FOLDER_COLUMNS,
   FOLDER_TREE,
+  folderLook,
   folderRef,
   getAncestors,
   getFolder,
@@ -41,11 +42,15 @@ foldersRouter.get(
 foldersRouter.post(
   "/",
   validate({
-    body: z.object({ name: itemName, parent_id: folderRef.default(null) }),
+    body: z.object({
+      name: itemName,
+      parent_id: folderRef.default(null),
+      ...folderLook,
+    }),
   }),
   async (req, res) => {
-    const { name, parent_id } = req.valid.body;
-    const folder = await createFolder(req.userId, name, parent_id);
+    const { name, parent_id, ...look } = req.valid.body;
+    const folder = await createFolder(req.userId, name, parent_id, look);
     res.status(201).json({ folder });
   },
 );
@@ -57,10 +62,14 @@ foldersRouter.get("/:id", validate({ params: idParams }), async (req, res) => {
 
 foldersRouter.patch(
   "/:id/rename",
-  validate({ params: idParams, body: z.object({ name: itemName }) }),
+  validate({
+    params: idParams,
+    body: z.object({ name: itemName, ...folderLook }),
+  }),
   async (req, res) => {
-    const { params, body } = req.valid;
-    res.json({ folder: await renameFolder(req.userId, params.id, body.name) });
+    const { id } = req.valid.params;
+    const { name, ...look } = req.valid.body;
+    res.json({ folder: await renameFolder(req.userId, id, name, look) });
   },
 );
 

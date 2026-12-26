@@ -101,6 +101,30 @@ test("an expired session is rejected", async () => {
   assert.equal((await user.get("/api/folders")).status, 401);
 });
 
+test("folders: choose and change the icon and color", async () => {
+  const user = await server.createUser();
+  const plain = await user.createFolder("Plain");
+  assert.deepEqual([plain.icon, plain.color], ["Folder", "green"]);
+
+  const { data } = await user.post("/api/folders", {
+    name: "Music",
+    icon: "Music",
+    color: "violet",
+  });
+  const rename = async (body) =>
+    (await user.patch(`/api/folders/${data.folder.id}/rename`, body)).data
+      .folder;
+  const renamed = await rename({ name: "Songs" });
+  assert.deepEqual([renamed.icon, renamed.color], ["Music", "violet"]);
+  const changed = await rename({ name: "Songs", icon: "Star", color: "red" });
+  assert.deepEqual([changed.icon, changed.color], ["Star", "red"]);
+
+  for (const look of [{ icon: "<svg>" }, { color: "url(x)" }]) {
+    const res = await user.post("/api/folders", { name: "Bad", ...look });
+    assert.equal(res.status, 400);
+  }
+});
+
 test("folders: create, open, rename, move and search", async () => {
   const user = await server.createUser();
   const a = await user.createFolder("Alpha");
@@ -375,6 +399,8 @@ test("share links: create, open, trash and revoke", async () => {
     name: "Shared",
     mime_type: null,
     size: null,
+    icon: "Folder",
+    color: "green",
   });
 
   await user.delete(`/api/folders/${folder.id}`);

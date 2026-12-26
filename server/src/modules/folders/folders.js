@@ -2,8 +2,33 @@ import { z } from "zod";
 import { query, withUserLock } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 
-export const FOLDER_COLUMNS = `id, name, parent_id, trashed_at IS NOT NULL AS is_trashed,
+export const FOLDER_COLUMNS = `id, name, icon, color, parent_id, trashed_at IS NOT NULL AS is_trashed,
   trashed_at, created_at, updated_at`;
+
+const FOLDER_COLORS = [
+  "violet",
+  "indigo",
+  "blue",
+  "sky",
+  "teal",
+  "emerald",
+  "green",
+  "amber",
+  "orange",
+  "red",
+  "rose",
+  "pink",
+  "fuchsia",
+  "stone",
+];
+
+export const folderLook = {
+  icon: z
+    .string()
+    .regex(/^[A-Z][A-Za-z0-9]{0,59}$/, "Invalid icon")
+    .optional(),
+  color: z.enum(FOLDER_COLORS, "Invalid color").optional(),
+};
 
 // A common table expression with the ids of folder $1 and all folders inside it
 export const FOLDER_TREE = `
@@ -40,23 +65,36 @@ export const getFolder = async (userId, folderId) => {
   return rows[0];
 };
 
-export const createFolder = (userId, name, parentId) =>
+export const createFolder = (
+  userId,
+  name,
+  parentId,
+  { icon = "Folder", color = "green" } = {},
+) =>
   withUserLock(userId, async (db) => {
     await checkFolder(db, userId, parentId);
     const { rows } = await db.query(
-      `INSERT INTO folders (owner_id, parent_id, name) VALUES ($1, $2, $3)
+      `INSERT INTO folders (owner_id, parent_id, name, icon, color)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING ${FOLDER_COLUMNS}`,
-      [userId, parentId, name],
+      [userId, parentId, name, icon, color],
     );
     return rows[0];
   });
 
-export const renameFolder = async (userId, folderId, name) => {
+// Without an icon or color, the folder keeps the one it has
+export const renameFolder = async (
+  userId,
+  folderId,
+  name,
+  { icon, color } = {},
+) => {
   const { rows } = await query(
-    `UPDATE folders SET name = $3, updated_at = now()
+    `UPDATE folders SET name = $3, icon = coalesce($4, icon),
+       color = coalesce($5, color), updated_at = now()
      WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL
      RETURNING ${FOLDER_COLUMNS}`,
-    [folderId, userId, name],
+    [folderId, userId, name, icon, color],
   );
   if (rows.length === 0) throw notFound("Folder");
   return rows[0];
