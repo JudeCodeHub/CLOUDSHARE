@@ -114,6 +114,35 @@ test("used storage is split by kind of file", async () => {
   assert.equal(storage_used, 14);
 });
 
+test("usage counts today's questions and the open requests", async () => {
+  const user = await server.createUser();
+  const getUsage = async () => (await user.get("/api/auth/usage")).data;
+  assert.deepEqual(await getUsage(), {
+    ai_requests_today: 0,
+    open_file_requests: 0,
+  });
+
+  const folder = await user.createFolder("Work");
+  const create = (title) =>
+    user.post("/api/requests", { title, folder_id: folder.id });
+  await create("Open");
+  const { data } = await create("Closed");
+  await user.patch(`/api/requests/${data.request.id}`, { is_closed: true });
+  await server.pool.query(
+    `WITH thread AS (
+       INSERT INTO threads (user_id, title) VALUES ($1, 'Chat') RETURNING id
+     )
+     INSERT INTO messages (thread_id, role, created_at)
+     SELECT id, role, now() - age::interval FROM thread, (VALUES
+       ('user', '0'), ('assistant', '0'), ('user', '2 days')) AS m (role, age)`,
+    [user.id],
+  );
+  assert.deepEqual(await getUsage(), {
+    ai_requests_today: 1,
+    open_file_requests: 1,
+  });
+});
+
 test("a deleted account takes everything with it", async () => {
   const user = await server.createUser();
   const other = await server.createUser();

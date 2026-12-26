@@ -4,7 +4,7 @@ import { query } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 import { authLimiter } from "../../middleware/security.js";
 import { idParams, validate } from "../../middleware/validate.js";
-import { deleteAccount, getStorageDetails } from "./account.js";
+import { deleteAccount, getStorageDetails, getUsage } from "./account.js";
 import { getProfile, personName } from "./profile.js";
 import {
   endOtherSession,
@@ -31,6 +31,10 @@ accountRouter.patch(
 
 accountRouter.get("/storage", requireAuth, async (req, res) => {
   res.json(await getStorageDetails(req.userId));
+});
+
+accountRouter.get("/usage", requireAuth, async (req, res) => {
+  res.json(await getUsage(req.userId));
 });
 
 accountRouter.get("/sessions", requireAuth, async (req, res) => {
