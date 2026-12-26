@@ -11,6 +11,7 @@ CloudShare is a cloud storage and file-sharing web app. Users can upload files, 
 - **Drive:** upload with drag and drop, folders, search, previews and a trash
 - **Share links:** with a password, an expiry date and a download limit
 - **File requests:** a link where anyone can send you files
+- **Ask AI:** an assistant that finds, renames and sorts your files, with live answers
 - **Image thumbnails:** made in the background after an upload
 
 | Protected share link | File request for visitors |
@@ -38,6 +39,7 @@ A few details worth a look:
 - A lock per user keeps storage limits exact during parallel uploads ([pool.js](server/src/db/pool.js))
 - The job queue in PostgreSQL survives crashes and works with several servers ([fileJobs.js](server/src/jobs/fileJobs.js))
 - Deleted files are removed from storage reliably through a database trigger and a cleanup job ([cleanup.js](server/src/jobs/cleanup.js))
+- The AI assistant works only through a small set of tools that are bound to the logged-in user, and it cannot delete anything ([tools.js](server/src/modules/assistant/tools.js))
 
 ## Run it locally
 
@@ -69,7 +71,7 @@ You need Node.js 22.9 or newer and Docker.
 
 4. Open http://localhost:5173 and create an account.
 
-The settings for emails and Google login are explained in `server/.env.example`. Emails are printed in the server's terminal, and the Google button stays hidden, until you add the keys.
+The settings for emails, Google login and the AI assistant are explained in `server/.env.example`. Emails are printed in the server's terminal, and the Google and Ask AI buttons stay hidden, until you add the keys.
 
 Run `npm run setup` again whenever a new database migration is added.
 
@@ -102,6 +104,7 @@ It prepares the database and the storage bucket each time it starts. `production
 - `CLIENT_URL`: the public address of the app
 - `RESEND_API_KEY` and `EMAIL_FROM` for password reset emails
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google login. Also add `https://your-address/api/auth/google/callback` as a redirect address in the Google Cloud Console
+- `GROQ_API_KEY` for the AI assistant, which also needs a host that supports WebSockets
 - `TRUST_PROXY=1` when the app runs behind one reverse proxy or load balancer, as on most hosting platforms
 
 Leave out `NODE_ENV`, which the image sets itself. The app must be opened over HTTPS, because the login cookie is not sent over plain HTTP.
