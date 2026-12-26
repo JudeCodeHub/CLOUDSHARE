@@ -123,7 +123,7 @@ const AssistantPanel = () => {
   return (
     <aside
       aria-label="CloudShare AI"
-      className="fixed z-40 inset-0 sm:left-auto sm:top-19 sm:right-3 sm:bottom-3 sm:w-96 flex flex-col overflow-hidden bg-surface sm:border border-slate-200 sm:rounded-2xl animate-fade-in"
+      className="fixed z-40 sm:z-25 inset-0 sm:left-auto sm:top-19 sm:right-3 sm:bottom-3 sm:w-96 flex flex-col overflow-hidden bg-surface sm:border border-slate-200 sm:rounded-2xl animate-fade-in"
     >
       <div className="relative flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-1">
