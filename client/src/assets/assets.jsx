@@ -124,9 +124,11 @@ export function filterAndSort(list, query, sortBy, getItem = (entry) => entry) {
   const [key, direction] = sortBy.split("_");
   const sign = direction === "desc" ? -1 : 1;
   const byName = (a, b) => getItem(a).name.localeCompare(getItem(b).name);
+  const getDate = (entry) =>
+    new Date(getItem(entry).created_at ?? entry.created_at);
   const compare = {
     name: byName,
-    date: (a, b) => new Date(a.created_at) - new Date(b.created_at),
+    date: (a, b) => getDate(a) - getDate(b),
     // Folders have no size, so they fall back to name order
     size: (a, b) =>
       (Number(getItem(a).size) || 0) - (Number(getItem(b).size) || 0),
