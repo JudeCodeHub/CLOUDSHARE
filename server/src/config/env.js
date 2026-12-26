@@ -25,6 +25,8 @@ const schema = z.object({
   // Both are needed for "Continue with Google"
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // For the "Ask AI" assistant
+  GROQ_API_KEY: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
@@ -50,4 +52,5 @@ export const features = {
   // During development, emails are printed in the terminal
   password_reset: !isProduction || !!env.RESEND_API_KEY,
   google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+  assistant: !!env.GROQ_API_KEY,
 };

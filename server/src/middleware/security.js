@@ -57,6 +57,14 @@ export const avatarLimiter = limiter({
 // A ZIP passes through the server, unlike other downloads
 export const zipLimiter = limiter({ windowMs: 15 * 60 * 1000, limit: 60 });
 
+// Per user, because everyone shares the limits of one Groq key
+export const assistantLimiter = limiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => req.userId,
+  message: { error: "You asked a lot of questions. Please try again later." },
+});
+
 // Slows down guessing the password of a share link
 export const unlockLimiter = limiter({
   windowMs: 15 * 60 * 1000,
