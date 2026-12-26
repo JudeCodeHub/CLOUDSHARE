@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { useAuth } from "./useAuth";
 import { useDrive } from "./useDrive";
 import { useFeatures } from "./useFeatures";
@@ -15,12 +15,24 @@ export const AppProvider = ({ children }) => {
     refreshUser: auth.refreshUser,
   });
 
+  // null until it is opened for the first time
+  const [isAssistantOpen, setIsAssistantOpen] = useState(null);
+
   const logout = async () => {
     await auth.logout();
+    setIsAssistantOpen(null);
     drive.setSearchQuery("");
   };
 
-  const value = { features, ...auth, ...drive, ...upload, logout };
+  const value = {
+    features,
+    ...auth,
+    ...drive,
+    ...upload,
+    logout,
+    isAssistantOpen,
+    setIsAssistantOpen,
+  };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
