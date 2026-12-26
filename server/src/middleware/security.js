@@ -48,6 +48,12 @@ export const googleLimiter = limiter({
   limit: 100,
 });
 
+// Each picture has to be resized
+export const avatarLimiter = limiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+});
+
 // Slows down guessing the password of a share link
 export const unlockLimiter = limiter({
   windowMs: 15 * 60 * 1000,

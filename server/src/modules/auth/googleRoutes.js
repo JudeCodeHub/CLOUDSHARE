@@ -4,6 +4,7 @@ import { env, features, isProduction } from "../../config/env.js";
 import { withTransaction } from "../../db/pool.js";
 import { HttpError } from "../../lib/errors.js";
 import { googleLimiter } from "../../middleware/security.js";
+import { addGoogleAvatar } from "./avatars.js";
 import { fetchGoogleProfile, getLoginUrl } from "./google.js";
 import { startSession } from "./sessions.js";
 
@@ -107,6 +108,7 @@ googleRouter.get("/google/callback", googleLimiter, async (req, res) => {
     const profile = await fetchGoogleProfile(code, login.verifier);
     const user = await findOrCreateUser(profile);
     if (user.problem) return res.redirect(loginPage(user.problem));
+    await addGoogleAvatar(user.id, profile.picture);
     await startSession(res, user.id);
     res.redirect(user.isLinked ? loginPage("linked") : getSafePage(login.page));
   } catch (err) {

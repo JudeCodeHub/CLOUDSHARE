@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import sharp from "sharp";
 import { startTestServer } from "./helpers.js";
 
 let server;
 let profile;
+const pictureRequests = [];
 const realFetch = globalThis.fetch;
 
 before(async () => {
+  const picture = await sharp({
+    create: { width: 96, height: 96, channels: 3, background: "#27c45e" },
+  })
+    .png()
+    .toBuffer();
   // Answers instead of Google
   globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith("https://lh3.googleusercontent.com")) {
+      pictureRequests.push(url);
+      return new Response(picture);
+    }
     if (!String(url).startsWith("https://oauth2.googleapis.com"))
       return realFetch(url, options);
     const payload = Buffer.from(JSON.stringify(profile)).toString("base64url");
@@ -141,4 +152,34 @@ test("the login never sends people to another site", async () => {
     const { location } = await loginWithGoogle(user, { from });
     assert.equal(location.href, "http://localhost:5173/");
   }
+});
+
+test("the Google picture is copied until the user chooses", async () => {
+  const user = googleUser("pic-1", "pic@gmail.com", {
+    picture: "https://lh3.googleusercontent.com/a/me=s96-c",
+  });
+  const getAvatar = async (client) =>
+    (await client.get("/api/auth/me")).data.user.avatar_url;
+
+  const { client } = await loginWithGoogle(user);
+  const url = await getAvatar(client);
+  assert.equal((await fetch(url)).status, 200);
+  assert.deepEqual(pictureRequests, [
+    "https://lh3.googleusercontent.com/a/me=s256-c",
+  ]);
+
+  await client.delete("/api/auth/avatar");
+  const again = await loginWithGoogle(user);
+  assert.equal(await getAvatar(again.client), null);
+  assert.equal(pictureRequests.length, 1);
+});
+
+test("a picture from another address is ignored", async () => {
+  const { client, page } = await loginWithGoogle(
+    googleUser("pic-2", "pic2@gmail.com", {
+      picture: "https://evil.example/googleusercontent.com",
+    }),
+  );
+  assert.equal(page, "/");
+  assert.equal((await client.get("/api/auth/me")).data.user.avatar_url, null);
 });

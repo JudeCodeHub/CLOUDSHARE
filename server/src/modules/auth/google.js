@@ -12,6 +12,7 @@ const profileSchema = z.object({
   email: z.email().max(254),
   email_verified: z.literal(true),
   name: z.string().optional(),
+  picture: z.string().optional(),
   // Only set for Google Workspace accounts
   hd: z.string().optional(),
 });
