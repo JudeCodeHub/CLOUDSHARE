@@ -87,6 +87,7 @@ export const restoreItems = async (db, userId, { folder_ids, file_ids }) => {
   );
 };
 
+// Resolves to how many of the items were moved
 export const moveItems = async (
   db,
   userId,
@@ -109,5 +110,20 @@ export const moveItems = async (
     );
   const folders = await move("folders", "parent_id", folder_ids);
   const files = await move("files", "folder_id", file_ids);
-  if (folders.rowCount + files.rowCount === 0) throw notFound("Items");
+  const count = folders.rowCount + files.rowCount;
+  if (count === 0) throw notFound("Items");
+  return count;
+};
+
+// Only items in trash. The database also deletes what is inside the folders.
+export const deleteItems = async (db, userId, { folder_ids, file_ids }) => {
+  const remove = (table, itemIds) =>
+    db.query(
+      `DELETE FROM ${table}
+       WHERE id = ANY($1) AND owner_id = $2 AND trashed_at IS NOT NULL`,
+      [itemIds, userId],
+    );
+  const files = await remove("files", file_ids);
+  const folders = await remove("folders", folder_ids);
+  if (files.rowCount + folders.rowCount === 0) throw notFound("Items");
 };

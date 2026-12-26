@@ -1,11 +1,18 @@
 import express, { Router } from "express";
 import { z } from "zod";
 import { withUserLock } from "../../db/pool.js";
+import { purgeInBackground } from "../../jobs/cleanup.js";
 import { HttpError } from "../../lib/errors.js";
 import { zipLimiter } from "../../middleware/security.js";
 import { validate } from "../../middleware/validate.js";
 import { folderRef } from "../folders/folders.js";
-import { moveItems, restoreItems, selection, trashItems } from "./items.js";
+import {
+  deleteItems,
+  moveItems,
+  restoreItems,
+  selection,
+  trashItems,
+} from "./items.js";
 import { planZip, sendZip } from "./zip.js";
 
 export const itemsRouter = Router();
@@ -27,6 +34,14 @@ itemsRouter.post(
     res.json({ message: "Restored" });
   },
 );
+
+itemsRouter.post("/delete", validate({ body: selection }), async (req, res) => {
+  await withUserLock(req.userId, (db) =>
+    deleteItems(db, req.userId, req.valid.body),
+  );
+  purgeInBackground();
+  res.json({ message: "Permanently deleted" });
+});
 
 itemsRouter.post(
   "/move",
