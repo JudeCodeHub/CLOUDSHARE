@@ -48,7 +48,8 @@ const RequestFolderField = ({ choice, onChoose, folderId, onFolderChange }) => (
     />
     {choice === "new" ? (
       <p className="text-xs text-slate-500">
-        A folder with the same name as the title is made in My Drive.
+        A folder with this name is made in My Drive. It is also the title of the
+        request.
       </p>
     ) : (
       <ExistingFolders folderId={folderId} onChange={onFolderChange} />
