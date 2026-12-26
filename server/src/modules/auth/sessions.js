@@ -41,17 +41,23 @@ export const endOtherSessions = (req) =>
     hashToken(req.cookies[COOKIE_NAME]),
   ]);
 
+export const getSessionToken = (req) => req.cookies[COOKIE_NAME];
+
+// The id of the user that a session belongs to, or undefined
+export const findSessionUser = async (token) => {
+  if (!token) return undefined;
+  const { rows } = await query(
+    `SELECT user_id FROM sessions
+     WHERE token_hash = $1 AND expires_at > now()`,
+    [hashToken(token)],
+  );
+  return rows[0]?.user_id;
+};
+
 // Lets the request through only with a valid session, and sets req.userId
 export const requireAuth = async (req, _res, next) => {
-  const token = req.cookies[COOKIE_NAME];
-  const { rows } = token
-    ? await query(
-        `SELECT user_id FROM sessions
-         WHERE token_hash = $1 AND expires_at > now()`,
-        [hashToken(token)],
-      )
-    : { rows: [] };
-  if (rows.length === 0) throw new HttpError(401, "Please log in");
-  req.userId = rows[0].user_id;
+  const userId = await findSessionUser(getSessionToken(req));
+  if (!userId) throw new HttpError(401, "Please log in");
+  req.userId = userId;
   next();
 };
