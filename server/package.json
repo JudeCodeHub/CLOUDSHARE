@@ -13,9 +13,11 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@ai-sdk/groq": "^4.0.102",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/lib-storage": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "ai": "^7.1.20",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -25,7 +27,11 @@
     "multer": "^2.5.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
+    "socket.io": "^4.8.4",
     "yazl": "^3.3.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }
