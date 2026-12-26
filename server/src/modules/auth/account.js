@@ -1,6 +1,7 @@
 import { query, withUserLock } from "../../db/pool.js";
 import { purgeInBackground } from "../../jobs/cleanup.js";
 import { HttpError } from "../../lib/errors.js";
+import { REQUEST_STATUS } from "../requests/requests.js";
 import { verifyPassword } from "./passwords.js";
 
 // How much space each kind of file uses, and how much of it is in the trash
@@ -30,6 +31,20 @@ export const getStorageDetails = async (userId) => {
     })),
     trashed_size: rows.reduce((sum, row) => sum + row.trashed_size, 0),
   };
+};
+
+// What counts towards the plan, apart from storage
+export const getUsage = async (userId) => {
+  const { rows } = await query(
+    `SELECT
+       (SELECT count(*) FROM messages m JOIN threads t ON t.id = m.thread_id
+        WHERE t.user_id = $1 AND m.role = 'user'
+          AND m.created_at >= date_trunc('day', now())) AS ai_requests_today,
+       (SELECT count(*) FROM file_requests r JOIN folders d ON d.id = r.folder_id
+        WHERE r.owner_id = $1 AND ${REQUEST_STATUS} = 'open') AS open_file_requests`,
+    [userId],
+  );
+  return rows[0];
 };
 
 // People without a password type their email instead
