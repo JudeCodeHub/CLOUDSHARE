@@ -14,3 +14,11 @@ export const saveChoice = (key, value) => {
     // Nothing to do, see above
   }
 };
+
+export const clearChoice = (key) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing to do, see above
+  }
+};
