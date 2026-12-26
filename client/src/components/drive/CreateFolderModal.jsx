@@ -3,18 +3,24 @@ import { toast } from "react-hot-toast";
 import api, { getErrorMessage } from "../../config/api";
 import { useApp } from "../../context/AppContext";
 import { Button } from "../ui/Button";
-import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
+import FolderNameField from "../folder/FolderNameField";
+import { DEFAULT_LOOK } from "../folder/folderLook";
 
 const CreateFolderModal = ({ folderId, isOpen, onClose }) => {
   const { fetchDriveContent } = useApp();
   const [name, setName] = useState("");
+  const [look, setLook] = useState(DEFAULT_LOOK);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleClose = () => {
-    if (isSaving) return;
+  const reset = () => {
     setName("");
+    setLook(DEFAULT_LOOK);
     onClose();
+  };
+
+  const handleClose = () => {
+    if (!isSaving) reset();
   };
 
   const handleSubmit = async (e) => {
@@ -27,10 +33,10 @@ const CreateFolderModal = ({ folderId, isOpen, onClose }) => {
       await api.post("/api/folders", {
         name: trimmedName,
         parent_id: folderId,
+        ...look,
       });
       toast.success("Folder created");
-      setName("");
-      onClose();
+      reset();
       fetchDriveContent(folderId);
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to create folder"));
@@ -42,13 +48,11 @@ const CreateFolderModal = ({ folderId, isOpen, onClose }) => {
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="New Folder">
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Input
-          label="Folder name"
-          placeholder="Untitled Folder"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-          required
+        <FolderNameField
+          name={name}
+          onNameChange={setName}
+          look={look}
+          onLookChange={setLook}
         />
         <div className="flex items-center justify-end gap-3">
           <Button variant="ghost" onClick={handleClose} disabled={isSaving}>

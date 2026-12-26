@@ -1,6 +1,6 @@
 import { formatBytes } from "../../assets/assets";
 import FileThumbnail from "../drive/FileThumbnail";
-import FolderPicture from "../drive/FolderPicture";
+import FolderPicture from "../folder/FolderPicture";
 import { ItemRow, ItemTable } from "../drive/ItemTable";
 import TrashActions from "./TrashActions";
 
@@ -33,7 +33,9 @@ const TrashList = ({ folders, files, selection, getActions }) => {
       {folders.length > 0 && (
         <ItemTable title="Folders" {...tableProps}>
           {folders.map((folder) =>
-            renderRow("folder", folder, { picture: <FolderPicture /> }),
+            renderRow("folder", folder, {
+              picture: <FolderPicture folder={folder} />,
+            }),
           )}
         </ItemTable>
       )}

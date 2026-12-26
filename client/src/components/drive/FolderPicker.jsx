@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronRightIcon, FolderIcon, HardDriveIcon } from "lucide-react";
+import { ChevronRightIcon, HardDriveIcon } from "lucide-react";
+import FolderSymbol from "../folder/FolderSymbol";
 
 const INDENT = 38;
 
@@ -58,7 +59,6 @@ const Row = ({
   onSelect,
 }) => {
   const { id, name, depth, hasChildren } = option;
-  const Icon = id ? FolderIcon : HardDriveIcon;
   // Covers the whole row of a root folder, but starts at a subfolder's icon
   const isRoot = depth === 0;
   const highlight = isSelected
@@ -95,7 +95,11 @@ const Row = ({
         onClick={onSelect}
         className={`flex-1 min-w-0 flex items-center gap-2.5 pl-2 pr-3 py-2.5 rounded-lg text-left cursor-pointer transition ${isRoot ? "" : highlight}`}
       >
-        <Icon className="size-4 shrink-0" />
+        {id ? (
+          <FolderSymbol folder={option} className="size-4" />
+        ) : (
+          <HardDriveIcon className="size-4 shrink-0" />
+        )}
         <span className="truncate">{name}</span>
         {isCurrent && (
           <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">

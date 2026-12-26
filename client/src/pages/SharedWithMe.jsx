@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { FolderIcon, LinkIcon, ShieldCheckIcon } from "lucide-react";
+import { LinkIcon, ShieldCheckIcon } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { formatBytes, getFileIcon } from "../assets/assets";
+import FolderPicture from "../components/folder/FolderPicture";
 import api, { getErrorMessage } from "../config/api";
 import { usePageTitle } from "../hooks/usePageTitle";
 import FilePreview from "../components/drive/FilePreview";
@@ -89,13 +90,17 @@ const SharedWithMe = () => {
     return (
       <div className="w-full max-w-2xl p-5 sm:p-8 bg-surface border border-slate-200 rounded-3xl animate-fade-in">
         <div className="flex items-center gap-3 mb-6">
-          <div className="size-10.5 shrink-0 rounded-xl bg-green-50 border border-green-100 flex items-center justify-center">
-            {isFolder ? (
-              <FolderIcon className="size-6 text-green-600 fill-green-200" />
-            ) : (
-              getFileIcon(resource.mime_type)
-            )}
-          </div>
+          {isFolder ? (
+            <FolderPicture
+              folder={resource}
+              className="size-10.5 rounded-xl"
+              iconClassName="size-6"
+            />
+          ) : (
+            <div className="size-10.5 shrink-0 rounded-xl bg-green-50 border border-green-100 flex items-center justify-center">
+              {getFileIcon(resource.mime_type)}
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <h1
               title={resource.name}

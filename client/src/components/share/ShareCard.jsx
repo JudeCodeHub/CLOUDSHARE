@@ -1,11 +1,6 @@
-import {
-  CopyIcon,
-  ExternalLinkIcon,
-  FolderIcon,
-  LockIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, LockIcon, Trash2Icon } from "lucide-react";
 import { copyShareLink, formatDate, getFileIcon } from "../../assets/assets";
+import FolderSymbol from "../folder/FolderSymbol";
 import { Detail } from "../ui/Detail";
 
 const ShareCard = ({ share, onRevoke }) => {
@@ -16,7 +11,7 @@ const ShareCard = ({ share, onRevoke }) => {
     <div className="p-4 bg-surface border border-slate-200 rounded-2xl">
       <div className="flex items-center gap-2.5">
         {share.resource_type === "folder" ? (
-          <FolderIcon className="size-6 shrink-0 text-green-600" />
+          <FolderSymbol folder={resource} className="size-6" />
         ) : (
           <span className="shrink-0">{getFileIcon(resource.mime_type)}</span>
         )}

@@ -1,6 +1,6 @@
 import { formatBytes } from "../../assets/assets";
 import FileThumbnail from "./FileThumbnail";
-import FolderPicture from "./FolderPicture";
+import FolderPicture from "../folder/FolderPicture";
 import { ItemRow, ItemTable } from "./ItemTable";
 import RowActions from "./RowActions";
 
@@ -28,7 +28,7 @@ const DriveList = ({
             isSelected={selection.isSelected("folder", folder)}
             isSelecting={selection.count > 0}
             onToggle={() => selection.toggle("folder", folder)}
-            picture={<FolderPicture />}
+            picture={<FolderPicture folder={folder} />}
           >
             <RowActions
               item={folder}
