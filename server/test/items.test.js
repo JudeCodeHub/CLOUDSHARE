@@ -179,3 +179,29 @@ test("nobody can use items of someone else", async () => {
   assert.equal((await download(server.createClient(), items)).status, 401);
   assert.equal((await user.post("/api/items/trash", {})).status, 400);
 });
+
+test("permanently deletes only selected items that are in trash", async () => {
+  const { user, outer, top, loose } = await createItems();
+  const [kept] = await uploadTo(user, null, "kept.txt");
+  const items = select([outer], [loose]);
+  const remove = (client, body) => client.post("/api/items/delete", body);
+  assert.equal((await remove(user, items)).status, 404);
+
+  await user.post("/api/items/trash", select([outer], [loose, kept]));
+  const stranger = await server.createUser();
+  assert.equal((await remove(stranger, items)).status, 404);
+  assert.equal((await remove(user, items)).status, 200);
+
+  const { data } = await user.get("/api/trash");
+  assert.deepEqual(data.folders, []);
+  assert.deepEqual(
+    data.files.map((file) => file.name),
+    ["kept.txt"],
+  );
+  // What was inside the folder is gone too
+  const { rows } = await server.pool.query(
+    "SELECT 1 FROM files WHERE id = $1",
+    [top.id],
+  );
+  assert.equal(rows.length, 0);
+});
