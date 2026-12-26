@@ -109,7 +109,7 @@ googleRouter.get("/google/callback", googleLimiter, async (req, res) => {
     const user = await findOrCreateUser(profile);
     if (user.problem) return res.redirect(loginPage(user.problem));
     await addGoogleAvatar(user.id, profile.picture);
-    await startSession(res, user.id);
+    await startSession(req, res, user.id);
     res.redirect(user.isLinked ? loginPage("linked") : getSafePage(login.page));
   } catch (err) {
     console.error("Google login failed:", err);

@@ -1,0 +1,63 @@
+import { query, withUserLock } from "../../db/pool.js";
+import { purgeInBackground } from "../../jobs/cleanup.js";
+import { HttpError } from "../../lib/errors.js";
+import { verifyPassword } from "./passwords.js";
+
+// How much space each kind of file uses, and how much of it is in the trash
+export const getStorageDetails = async (userId) => {
+  const { rows } = await query(
+    `SELECT CASE
+         WHEN mime_type LIKE 'image/%' THEN 'images'
+         WHEN mime_type LIKE 'video/%' THEN 'videos'
+         WHEN mime_type LIKE 'text/%' OR mime_type ~
+           '(pdf|msword|ms-excel|ms-powerpoint|officedocument|opendocument|rtf)'
+           THEN 'documents'
+         ELSE 'other'
+       END AS kind,
+       sum(size)::bigint AS size,
+       count(*) AS file_count,
+       coalesce(sum(size) FILTER (WHERE trashed_at IS NOT NULL), 0)::bigint
+         AS trashed_size
+     FROM files WHERE owner_id = $1 GROUP BY kind`,
+    [userId],
+  );
+  const byKind = new Map(rows.map((row) => [row.kind, row]));
+  return {
+    kinds: ["images", "videos", "documents", "other"].map((kind) => ({
+      kind,
+      size: byKind.get(kind)?.size ?? 0,
+      file_count: byKind.get(kind)?.file_count ?? 0,
+    })),
+    trashed_size: rows.reduce((sum, row) => sum + row.trashed_size, 0),
+  };
+};
+
+// People without a password type their email instead
+const checkOwner = async (user, { password, email }) => {
+  if (user.password_hash) {
+    if (!password) throw new HttpError(400, "Password is required");
+    if (!(await verifyPassword(password, user.password_hash))) {
+      throw new HttpError(400, "Password is incorrect");
+    }
+  } else if (email?.trim().toLowerCase() !== user.email.toLowerCase()) {
+    throw new HttpError(400, "This is not the email of your account");
+  }
+};
+
+// The database removes everything that belongs to the user, and queues their files
+export const deleteAccount = async (userId, confirmation) => {
+  await withUserLock(userId, async (db) => {
+    const { rows } = await db.query(
+      "SELECT email, password_hash, avatar_key FROM users WHERE id = $1",
+      [userId],
+    );
+    await checkOwner(rows[0], confirmation);
+    await db.query(
+      `INSERT INTO deleted_objects (s3_key)
+       SELECT $1::text WHERE $1::text IS NOT NULL ON CONFLICT DO NOTHING`,
+      [rows[0].avatar_key],
+    );
+    await db.query("DELETE FROM users WHERE id = $1", [userId]);
+  });
+  purgeInBackground();
+};

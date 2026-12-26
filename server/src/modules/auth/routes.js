@@ -10,7 +10,7 @@ import {
   passwordSchema,
   verifyPassword,
 } from "./passwords.js";
-import { getProfile } from "./profile.js";
+import { getProfile, personName } from "./profile.js";
 import {
   endOtherSessions,
   endSession,
@@ -21,11 +21,7 @@ import {
 const newPassword = passwordSchema(8);
 
 const registerBody = z.object({
-  name: z
-    .string("Name is required")
-    .trim()
-    .min(1, "Name is required")
-    .max(100, "Name is too long"),
+  name: personName,
   email: emailSchema,
   password: newPassword,
 });
@@ -57,7 +53,7 @@ authRouter.post(
     if (rows.length === 0) {
       throw new HttpError(409, "An account with this email already exists");
     }
-    await startSession(res, rows[0].id);
+    await startSession(req, res, rows[0].id);
     res.status(201).json({ user: await getProfile(rows[0].id) });
   },
 );
@@ -75,7 +71,7 @@ authRouter.post(
     if (!(await verifyPassword(password, rows[0]?.password_hash))) {
       throw new HttpError(401, "Incorrect email or password");
     }
-    await startSession(res, rows[0].id);
+    await startSession(req, res, rows[0].id);
     res.json({ user: await getProfile(rows[0].id) });
   },
 );
