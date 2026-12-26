@@ -3,7 +3,7 @@ import { useApp } from "../../context/AppContext";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { Button } from "../ui/Button";
 import DeviceList from "./DeviceList";
-import SettingsCard from "./SettingsCard";
+import SettingsRow from "./SettingsRow";
 
 const SecuritySettings = () => {
   const { user, features } = useApp();
@@ -18,35 +18,33 @@ const SecuritySettings = () => {
 
   return (
     <>
-      <SettingsCard
+      <SettingsRow
         title="Password"
         description={
           user.has_password
             ? "Changing it logs you out on all other devices."
             : "You log in with Google. Set a password to also log in with your email."
         }
-        action={
-          <Button variant="secondary" onClick={() => setIsPasswordOpen(true)}>
-            {user.has_password ? "Change password" : "Set a password"}
-          </Button>
-        }
-      />
+      >
+        <Button variant="secondary" onClick={() => setIsPasswordOpen(true)}>
+          {user.has_password ? "Change password" : "Set a password"}
+        </Button>
+      </SettingsRow>
       {(user.has_google || features?.google_login) && (
-        <SettingsCard
+        <SettingsRow
           title="Google login"
           description={
             user.has_google
               ? "You can log in with your Google account."
               : "Your account isn't connected to Google."
           }
-          action={
-            <span
-              className={`px-2.5 py-1 rounded-full text-xs font-medium ${user.has_google ? "bg-green-100 text-green-600" : "bg-slate-100 text-slate-500"}`}
-            >
-              {user.has_google ? "Connected" : "Not connected"}
-            </span>
-          }
-        />
+        >
+          <span
+            className={`px-2.5 py-1 rounded-full text-xs font-medium ${user.has_google ? "bg-green-100 text-green-600" : "bg-slate-100 text-slate-500"}`}
+          >
+            {user.has_google ? "Connected" : "Not connected"}
+          </span>
+        </SettingsRow>
       )}
       <DeviceList key={listKey} />
       {isPasswordOpen && <ChangePasswordModal onClose={closePassword} />}

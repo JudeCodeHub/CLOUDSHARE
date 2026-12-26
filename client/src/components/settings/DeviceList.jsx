@@ -8,7 +8,8 @@ import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { IconButton } from "../ui/IconButton";
 import { Loader } from "../ui/Loader";
-import SettingsCard from "./SettingsCard";
+import LoadError from "./LoadError";
+import SettingsRow from "./SettingsRow";
 
 const Device = ({ session, disabled, onLogOut }) => {
   const Icon = session.is_mobile ? SmartphoneIcon : LaptopIcon;
@@ -80,14 +81,7 @@ const DeviceList = () => {
 
   const renderList = () => {
     if (hasError) {
-      return (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          Couldn't load your devices.
-          <Button variant="secondary" size="sm" onClick={loadSessions}>
-            Try again
-          </Button>
-        </div>
-      );
+      return <LoadError what="your devices" onRetry={loadSessions} />;
     }
     if (!sessions) return <Loader className="py-6" />;
     return (
@@ -107,22 +101,21 @@ const DeviceList = () => {
   };
 
   return (
-    <SettingsCard
+    <SettingsRow
       title="Your devices"
       description="Where you are logged in right now."
-      action={
-        sessions?.length > 1 && (
-          <Button
-            variant="secondary"
-            disabled={isBusy}
-            onClick={() => setIsConfirming(true)}
-          >
-            Log out all others
-          </Button>
-        )
-      }
     >
       {renderList()}
+      {sessions?.length > 1 && (
+        <Button
+          variant="secondary"
+          disabled={isBusy}
+          onClick={() => setIsConfirming(true)}
+          className="mt-6"
+        >
+          Log out all others
+        </Button>
+      )}
       <ConfirmDialog
         isOpen={isConfirming}
         onClose={() => setIsConfirming(false)}
@@ -134,7 +127,7 @@ const DeviceList = () => {
         confirmText="Log out"
         isLoading={isBusy}
       />
-    </SettingsCard>
+    </SettingsRow>
   );
 };
 

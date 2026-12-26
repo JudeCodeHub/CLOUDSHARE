@@ -1,4 +1,5 @@
 import {
+  CreditCardIcon,
   DatabaseIcon,
   HardDriveIcon,
   PaletteIcon,
@@ -7,8 +8,10 @@ import {
 } from "lucide-react";
 import { Navigate, useParams } from "react-router-dom";
 import { usePageTitle } from "../hooks/usePageTitle";
+import AccountSummary from "../components/settings/AccountSummary";
 import AppearanceSettings from "../components/settings/AppearanceSettings";
 import DataSettings from "../components/settings/DataSettings";
+import PlanSettings from "../components/settings/PlanSettings";
 import ProfileSettings from "../components/settings/ProfileSettings";
 import SecuritySettings from "../components/settings/SecuritySettings";
 import SettingsNav from "../components/settings/SettingsNav";
@@ -20,6 +23,12 @@ const SECTIONS = [
     label: "Profile",
     icon: UserIcon,
     Content: ProfileSettings,
+  },
+  {
+    id: "plan",
+    label: "Plan",
+    icon: CreditCardIcon,
+    Content: PlanSettings,
   },
   {
     id: "security",
@@ -55,9 +64,12 @@ const Settings = () => {
   if (!active) return <Navigate to="/settings" replace />;
 
   return (
-    <div className="flex flex-col @3xl:flex-row gap-5 @3xl:gap-8">
-      <SettingsNav sections={SECTIONS} activeId={active.id} />
-      <div className="flex-1 min-w-0 max-w-3xl space-y-4">
+    <div className="space-y-4">
+      <div className="bg-surface border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden">
+        <AccountSummary />
+        <SettingsNav sections={SECTIONS} activeId={active.id} />
+      </div>
+      <div className="bg-surface border border-slate-200 rounded-2xl divide-y divide-slate-200">
         <active.Content />
       </div>
     </div>

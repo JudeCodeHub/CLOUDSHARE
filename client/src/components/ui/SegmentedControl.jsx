@@ -7,6 +7,7 @@ export function SegmentedControl({
   value,
   onChange,
   isIconOnly = false,
+  isLabelHidden = isIconOnly,
 }) {
   const name = useId();
   const selectedIndex = options.findIndex((option) => option.value === value);
@@ -15,7 +16,9 @@ export function SegmentedControl({
     <fieldset>
       <legend
         className={
-          isIconOnly ? "sr-only" : "mb-1.5 text-xs font-medium text-slate-700"
+          isLabelHidden
+            ? "sr-only"
+            : "mb-1.5 text-xs font-medium text-slate-700"
         }
       >
         {label}
@@ -50,7 +53,7 @@ export function SegmentedControl({
                 onChange={() => onChange(optionValue)}
                 className="sr-only"
               />
-              <Icon className="size-4 shrink-0" />
+              {Icon && <Icon className="size-4 shrink-0" />}
               <span className={isIconOnly ? "sr-only" : ""}>{text}</span>
             </label>
           ))}
