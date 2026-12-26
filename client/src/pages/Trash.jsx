@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
-import { SearchIcon, Trash2Icon } from "lucide-react";
+import { RotateCcwIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { filterAndSort } from "../assets/assets";
 import api, { getErrorMessage } from "../config/api";
 import { useApp } from "../context/AppContext";
+import { useDriveView } from "../hooks/useDriveView";
+import { describeItems, toIds } from "../hooks/useItemActions";
 import { usePageTitle } from "../hooks/usePageTitle";
-import TrashCard from "../components/trash/TrashCard";
+import { useSelection } from "../hooks/useSelection";
+import SelectionBar from "../components/drive/SelectionBar";
+import ViewToggle from "../components/drive/ViewToggle";
+import SortMenu from "../components/layout/SortMenu";
+import TrashGrid from "../components/trash/TrashGrid";
+import TrashList from "../components/trash/TrashList";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PageHeader } from "../components/ui/PageHeader";
-import { SectionLabel } from "../components/ui/SectionLabel";
 import { Loader } from "../components/ui/Loader";
+
+const NOTHING = { folders: [], files: [] };
+
+// Sorting by date means the date when an item was deleted
+const byDeletedDate = (item) => ({ ...item, created_at: item.trashed_at });
 
 const Trash = () => {
   const { searchQuery, sortBy, refreshUser, reloadCount } = useApp();
@@ -19,8 +29,21 @@ const Trash = () => {
   const [trash, setTrash] = useState(null); // { folders, files }
   const [hasError, setHasError] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  // What the dialog is confirming: { kind, item }, or { all: true }
+  // What the dialog is confirming: { items }, or { all: true }
   const [toDelete, setToDelete] = useState(null);
+  const [view, setView] = useDriveView();
+
+  const { folders, files } = trash ?? NOTHING;
+  const total = folders.length + files.length;
+  const sort = (items) =>
+    filterAndSort(items, searchQuery, sortBy, byDeletedDate);
+  const visible = { folders: sort(folders), files: sort(files) };
+  const selection = useSelection({
+    // Folders can only be picked in the list, as in My Drive
+    folders: view === "list" ? visible.folders : [],
+    files: visible.files,
+    scope: searchQuery.trim(),
+  });
 
   const loadTrash = () => {
     setHasError(false);
@@ -48,10 +71,10 @@ const Trash = () => {
     }
   };
 
-  const handleRestore = (kind, item) =>
+  const restore = (items) =>
     runAction(
-      () => api.post(`/api/${kind}s/${item.id}/restore`),
-      `"${item.name}" restored`,
+      () => api.post("/api/items/restore", toIds(items)),
+      `${describeItems(items)} restored`,
       "Failed to restore",
     );
 
@@ -63,13 +86,19 @@ const Trash = () => {
           "Failed to empty trash",
         )
       : runAction(
-          () =>
-            api.delete(`/api/${toDelete.kind}s/${toDelete.item.id}/permanent`),
-          `"${toDelete.item.name}" permanently deleted`,
+          () => api.post("/api/items/delete", toIds(toDelete.items)),
+          `${describeItems(toDelete.items)} permanently deleted`,
           "Failed to delete",
         );
 
-  const isEmpty = trash && trash.folders.length + trash.files.length === 0;
+  const getActions = (kind, item) => {
+    const items = { ...NOTHING, [`${kind}s`]: [item] };
+    return {
+      disabled: isBusy,
+      onRestore: () => restore(items),
+      onDelete: () => setToDelete({ items }),
+    };
+  };
 
   const renderContent = () => {
     if (hasError) {
@@ -85,7 +114,7 @@ const Trash = () => {
     if (!trash) {
       return <Loader />;
     }
-    if (isEmpty) {
+    if (total === 0) {
       return (
         <EmptyState
           icon={Trash2Icon}
@@ -94,17 +123,7 @@ const Trash = () => {
         />
       );
     }
-    const sections = [
-      { label: "Folders", kind: "folder", items: trash.folders },
-      { label: "Files", kind: "file", items: trash.files },
-    ]
-      .map((s) => ({
-        ...s,
-        items: filterAndSort(s.items, searchQuery, sortBy),
-      }))
-      .filter((s) => s.items.length > 0);
-
-    if (sections.length === 0) {
+    if (visible.folders.length + visible.files.length === 0) {
       return (
         <EmptyState
           icon={SearchIcon}
@@ -113,31 +132,52 @@ const Trash = () => {
         />
       );
     }
-    return (
-      <div className="space-y-6">
-        {sections.map(({ label, kind, items }) => (
-          <section key={kind}>
-            <SectionLabel>{label}</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {items.map((item) => (
-                <TrashCard
-                  key={item.id}
-                  item={item}
-                  kind={kind}
-                  disabled={isBusy}
-                  onRestore={handleRestore}
-                  onDelete={(k, i) => setToDelete({ kind: k, item: i })}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-    );
+    const Items = view === "list" ? TrashList : TrashGrid;
+    return <Items {...visible} selection={selection} getActions={getActions} />;
   };
 
   return (
     <>
+      {total > 0 && !hasError && (
+        <div className="flex flex-wrap @xl:flex-nowrap items-center justify-between gap-x-4 gap-y-3 min-h-9 mb-6">
+          {selection.count > 0 ? (
+            <SelectionBar
+              selection={selection}
+              actions={[
+                {
+                  icon: RotateCcwIcon,
+                  label: "Restore",
+                  disabled: isBusy,
+                  onClick: () => restore(selection.items),
+                },
+                {
+                  icon: Trash2Icon,
+                  label: "Delete permanently",
+                  danger: true,
+                  disabled: isBusy,
+                  onClick: () => setToDelete({ items: selection.items }),
+                },
+              ]}
+            />
+          ) : (
+            <p className="text-sm text-slate-500">
+              {total} {total === 1 ? "item" : "items"} in trash
+            </p>
+          )}
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            <ViewToggle view={view} onChange={setView} />
+            <SortMenu align="left" />
+            <Button
+              variant="danger"
+              icon={Trash2Icon}
+              disabled={isBusy}
+              onClick={() => setToDelete({ all: true })}
+            >
+              Empty trash
+            </Button>
+          </div>
+        </div>
+      )}
       {renderContent()}
       <ConfirmDialog
         isOpen={!!toDelete}
@@ -147,9 +187,9 @@ const Trash = () => {
         message={
           toDelete?.all
             ? "Everything in the trash will be permanently deleted. This cannot be undone."
-            : `"${toDelete?.item?.name}" will be permanently deleted. This cannot be undone.`
+            : `${describeItems(toDelete?.items ?? NOTHING)} will be permanently deleted. This cannot be undone.`
         }
-        confirmText={toDelete?.all ? "Empty Trash" : "Delete"}
+        confirmText={toDelete?.all ? "Empty trash" : "Delete"}
         isLoading={isBusy}
       />
     </>
