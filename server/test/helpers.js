@@ -25,6 +25,7 @@ Object.assign(process.env, {
   CLIENT_URL: "http://localhost:5173",
   GOOGLE_CLIENT_ID: "test-client",
   GOOGLE_CLIENT_SECRET: "test-secret",
+  GROQ_API_KEY: "test-key",
   // Lets each test user have its own address, and so its own rate limit
   TRUST_PROXY: "1",
 });
@@ -59,11 +60,13 @@ export const startTestServer = async (suite) => {
   const { ensureBucket } = await import("../src/storage/s3.js");
   const { pool } = await import("../src/db/pool.js");
   const { app } = await import("../src/app.js");
+  const { attachSocket } = await import("../src/realtime/socket.js");
   await Promise.all([migrate(), ensureBucket()]);
 
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
+  const io = attachSocket(server);
   const baseUrl = `http://localhost:${server.address().port}`;
   let clients = 0;
 
@@ -124,7 +127,7 @@ export const startTestServer = async (suite) => {
   };
 
   const stop = async () => {
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => io.close(resolve));
     await pool.end();
   };
 
