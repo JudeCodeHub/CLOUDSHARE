@@ -6,7 +6,13 @@ import { fileSort, searchText } from "../../lib/sorting.js";
 import { idParams, itemName, validate } from "../../middleware/validate.js";
 import { getDownloadUrl, getPreviewUrl } from "../../storage/s3.js";
 import { checkFolder, folderRef } from "../folders/folders.js";
-import { FILE_COLUMNS, toFile, toFiles } from "./files.js";
+import {
+  FILE_COLUMNS,
+  listFiles,
+  renameFile,
+  toFile,
+  toFiles,
+} from "./files.js";
 
 export const filesRouter = Router();
 
@@ -21,15 +27,12 @@ filesRouter.get(
   }),
   async (req, res) => {
     const { folder_id, search, sort } = req.valid.query;
-    const { rows } = await query(
-      `SELECT ${FILE_COLUMNS} FROM files
-       WHERE owner_id = $1 AND trashed_at IS NULL
-         AND ($2 OR folder_id IS NOT DISTINCT FROM $3)
-         AND strpos(lower(name), lower($4)) > 0
-       ORDER BY ${sort}`,
-      [req.userId, folder_id === undefined, folder_id ?? null, search],
-    );
-    res.json({ files: await toFiles(rows) });
+    const files = await listFiles(req.userId, {
+      folderId: folder_id,
+      search,
+      orderBy: sort,
+    });
+    res.json({ files: await toFiles(files) });
   },
 );
 
@@ -56,14 +59,9 @@ filesRouter.patch(
   "/:id/rename",
   validate({ params: idParams, body: z.object({ name: itemName }) }),
   async (req, res) => {
-    const { rows } = await query(
-      `UPDATE files SET name = $3, updated_at = now()
-       WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL
-       RETURNING ${FILE_COLUMNS}`,
-      [req.valid.params.id, req.userId, req.valid.body.name],
-    );
-    if (rows.length === 0) throw notFound("File");
-    res.json({ file: await toFile(rows[0]) });
+    const { params, body } = req.valid;
+    const file = await renameFile(req.userId, params.id, body.name);
+    res.json({ file: await toFile(file) });
   },
 );
 

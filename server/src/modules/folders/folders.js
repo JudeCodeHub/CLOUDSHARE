@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { query } from "../../db/pool.js";
+import { query, withUserLock } from "../../db/pool.js";
 import { notFound } from "../../lib/errors.js";
 
 export const FOLDER_COLUMNS = `id, name, parent_id, trashed_at IS NOT NULL AS is_trashed,
@@ -30,15 +30,50 @@ export const checkFolder = async (db, userId, folderId) => {
   if (rowCount === 0) throw notFound("Folder");
 };
 
+export const getFolder = async (userId, folderId) => {
+  const { rows } = await query(
+    `SELECT ${FOLDER_COLUMNS} FROM folders
+     WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL`,
+    [folderId, userId],
+  );
+  if (rows.length === 0) throw notFound("Folder");
+  return rows[0];
+};
+
+export const createFolder = (userId, name, parentId) =>
+  withUserLock(userId, async (db) => {
+    await checkFolder(db, userId, parentId);
+    const { rows } = await db.query(
+      `INSERT INTO folders (owner_id, parent_id, name) VALUES ($1, $2, $3)
+       RETURNING ${FOLDER_COLUMNS}`,
+      [userId, parentId, name],
+    );
+    return rows[0];
+  });
+
+export const renameFolder = async (userId, folderId, name) => {
+  const { rows } = await query(
+    `UPDATE folders SET name = $3, updated_at = now()
+     WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL
+     RETURNING ${FOLDER_COLUMNS}`,
+    [folderId, userId, name],
+  );
+  if (rows.length === 0) throw notFound("Folder");
+  return rows[0];
+};
+
 // parentId: undefined lists every folder, null only those in My Drive
-export const listFolders = async (userId, { parentId, search, orderBy }) => {
+export const listFolders = async (
+  userId,
+  { parentId, search = "", orderBy, limit = null, offset = 0 },
+) => {
   const { rows } = await query(
     `SELECT ${FOLDER_COLUMNS} FROM folders
      WHERE owner_id = $1 AND trashed_at IS NULL
        AND ($2 OR parent_id IS NOT DISTINCT FROM $3)
        AND strpos(lower(name), lower($4)) > 0
-     ORDER BY ${orderBy}`,
-    [userId, parentId === undefined, parentId ?? null, search],
+     ORDER BY ${orderBy} LIMIT $5 OFFSET $6`,
+    [userId, parentId === undefined, parentId ?? null, search, limit, offset],
   );
   return rows;
 };
