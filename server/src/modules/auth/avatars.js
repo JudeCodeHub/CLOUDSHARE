@@ -25,7 +25,9 @@ const chooseAvatar = async (userId, key) => {
      RETURNING old.avatar_key AS old_key`,
     [userId, key],
   );
-  await queueObjectDeletion(rows.map((row) => row.old_key).filter(Boolean));
+  // Without a row the account was just deleted, so the new picture goes too
+  const unused = rows.length > 0 ? rows[0].old_key : key;
+  await queueObjectDeletion(unused ? [unused] : []);
 };
 
 export const uploadAvatar = async (userId, image) => {

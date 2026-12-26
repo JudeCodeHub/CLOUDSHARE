@@ -27,6 +27,7 @@ test("register, log out and log in", async () => {
     name: "Ada",
     email: "Ada@Example.com",
     has_password: true,
+    has_google: false,
     avatar_url: null,
     storage_limit: 1073741824,
     storage_used: 0,
