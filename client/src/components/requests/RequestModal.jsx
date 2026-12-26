@@ -94,7 +94,7 @@ const RequestModal = ({ request, onClose, onSaved }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Title"
+          label={request || usesExisting ? "Title" : "Folder name"}
           placeholder="Homework"
           maxLength={100}
           value={title}
