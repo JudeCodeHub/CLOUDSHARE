@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const ORDER_BY = {
+export const ORDER_BY = {
   name_asc: "lower(name), id",
   name_desc: "lower(name) DESC, id",
   date_asc: "created_at, id",
