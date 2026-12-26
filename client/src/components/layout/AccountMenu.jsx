@@ -1,10 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  CameraIcon,
-  ImageOffIcon,
-  KeyRoundIcon,
-  LogOutIcon,
-} from "lucide-react";
+import { CameraIcon, KeyRoundIcon, LogOutIcon } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useAvatarUpload } from "../../hooks/useAvatarUpload";
 import { Avatar } from "../ui/Avatar";
@@ -35,7 +30,7 @@ const PictureButton = ({ user, disabled, onClick }) => {
 
 const AccountMenu = () => {
   const { user, logout } = useApp();
-  const { isSaving, uploadAvatar, removeAvatar } = useAvatarUpload();
+  const { isSaving, uploadAvatar } = useAvatarUpload();
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const pictureInputRef = useRef(null);
 
@@ -85,15 +80,6 @@ const AccountMenu = () => {
             <p className="text-xs text-slate-500 truncate">{user?.email}</p>
           </div>
         </div>
-        {user?.avatar_url && (
-          <DropdownItem
-            icon={ImageOffIcon}
-            disabled={isSaving}
-            onClick={removeAvatar}
-          >
-            Remove picture
-          </DropdownItem>
-        )}
         <DropdownItem
           icon={KeyRoundIcon}
           onClick={() => setIsPasswordOpen(true)}
