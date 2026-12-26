@@ -1,5 +1,6 @@
 import { MenuIcon } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import AskAiButton from "../assistant/AskAiButton";
 import AccountMenu from "./AccountMenu";
 import SearchBox from "./SearchBox";
 import SortMenu from "./SortMenu";
@@ -7,8 +8,9 @@ import ThemeToggle from "./ThemeToggle";
 
 const Header = ({ onMobileMenuToggle }) => {
   const { pathname } = useLocation();
-  // My Drive has its own sort button, next to the view buttons
-  const isDrive = pathname === "/" || pathname.startsWith("/drive/");
+  // These pages have their own sort button, next to the view buttons
+  const hasOwnSort =
+    pathname === "/" || pathname === "/trash" || pathname.startsWith("/drive/");
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-surface/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
@@ -24,7 +26,8 @@ const Header = ({ onMobileMenuToggle }) => {
         <SearchBox />
       </div>
       <div className="flex items-center gap-2">
-        {!isDrive && <SortMenu />}
+        {!hasOwnSort && <SortMenu />}
+        <AskAiButton />
         <ThemeToggle />
         <AccountMenu />
       </div>
