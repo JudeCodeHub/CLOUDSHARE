@@ -6,9 +6,9 @@ import { createPortal } from "react-dom";
 const OPTION_HEIGHT = 36;
 
 // Below the button, or above it when there is more space
-const getPosition = (button, optionCount, minWidth) => {
+const getPosition = (button, optionCount) => {
   const rect = button.getBoundingClientRect();
-  const width = Math.max(rect.width, minWidth);
+  const { width } = rect;
   const below = window.innerHeight - rect.bottom;
   const needed = optionCount * OPTION_HEIGHT + 24;
   const opensUp = below < needed && rect.top > below;
@@ -29,10 +29,7 @@ export function SelectMenu({
   value,
   options,
   onChange,
-  icon: Icon,
-  minWidth = 0,
   className = "",
-  valueClassName = "",
   ...props
 }) {
   const id = useId();
@@ -47,7 +44,7 @@ export function SelectMenu({
   const others = options.filter((option) => option !== selected);
 
   const open = (index = -1) => {
-    setPosition(getPosition(buttonRef.current, others.length, minWidth));
+    setPosition(getPosition(buttonRef.current, others.length));
     setActiveIndex(index);
     setState("open");
   };
@@ -113,14 +110,11 @@ export function SelectMenu({
         className={`flex items-center justify-between gap-2 border focus-visible:border-brand outline-none transition duration-300 cursor-pointer ${className}`}
         {...props}
       >
-        {Icon && <Icon className="size-3.5 shrink-0 text-slate-500" />}
-        <span className={`flex-1 truncate text-left ${valueClassName}`}>
-          {selected?.label}
-        </span>
+        <span className="flex-1 truncate text-left">{selected?.label}</span>
         <svg
           viewBox="0 0 512 512"
           aria-hidden="true"
-          className={`h-2.5 w-4 shrink-0 fill-current transition-transform duration-300 ${valueClassName} ${isOpen ? "" : "-rotate-90"}`}
+          className={`h-2.5 w-4 shrink-0 fill-current transition-transform duration-300 ${isOpen ? "" : "-rotate-90"}`}
         >
           <path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z" />
         </svg>
