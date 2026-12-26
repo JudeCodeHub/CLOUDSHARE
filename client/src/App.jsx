@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Drive from "./pages/Drive";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DashboardLayout from "./components/layout/DashboardLayout";
+import Settings from "./pages/Settings";
 import SharedFile from "./pages/SharedFile";
 import Trash from "./pages/Trash";
 import SharedWithMe from "./pages/SharedWithMe";
@@ -55,6 +56,7 @@ const App = () => {
             <Route path="/requests" element={<FileRequests />} />
             <Route path="/drive/:folderId" element={<Drive />} />
             <Route path="/trash" element={<Trash />} />
+            <Route path="/settings/:section?" element={<Settings />} />
           </Route>
         </Route>
 

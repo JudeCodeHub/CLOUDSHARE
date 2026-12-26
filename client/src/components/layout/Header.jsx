@@ -8,9 +8,8 @@ import ThemeToggle from "./ThemeToggle";
 
 const Header = ({ onMobileMenuToggle }) => {
   const { pathname } = useLocation();
-  // These pages have their own sort button, next to the view buttons
-  const hasOwnSort =
-    pathname === "/" || pathname === "/trash" || pathname.startsWith("/drive/");
+  // The other pages have their own sort button, or nothing to sort
+  const hasSort = pathname === "/shared" || pathname === "/requests";
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-surface/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
@@ -26,7 +25,7 @@ const Header = ({ onMobileMenuToggle }) => {
         <SearchBox />
       </div>
       <div className="flex items-center gap-2">
-        {!hasOwnSort && <SortMenu />}
+        {hasSort && <SortMenu />}
         <AskAiButton />
         <ThemeToggle />
         <AccountMenu />

@@ -13,6 +13,7 @@ CloudShare is a cloud storage and file-sharing web app. Users can upload files, 
 - **File requests:** a link where anyone can send you files
 - **Ask AI:** an assistant that finds, renames and sorts your files, with live answers
 - **Image thumbnails:** made in the background after an upload
+- **Settings:** profile, password, logged-in devices, theme, storage details, and account deletion
 
 | Protected share link | File request for visitors |
 |---|---|

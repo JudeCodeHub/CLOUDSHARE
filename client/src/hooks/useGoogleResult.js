@@ -17,7 +17,7 @@ export const useGoogleResult = () => {
     const options = { id: "google", duration: 8000 };
     if (result === "linked") {
       toast.success(
-        "Google is connected. To be safe we removed your old password. You can set a new one in the account menu.",
+        "Google is connected. To be safe we removed your old password. You can set a new one in Settings, under Security.",
         options,
       );
     } else if (Object.hasOwn(ERRORS, result ?? "")) {
