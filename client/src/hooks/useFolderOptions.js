@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import api from "../config/api";
 
-// Flattens the folder tree, without the excluded folder and its contents
-const buildOptions = (folders, excludedId, parentId = null, depth = 0) =>
+// Flattens the folder tree, without the excluded folders and their contents
+const buildOptions = (folders, excludedIds, parentId = null, depth = 0) =>
   folders
-    .filter((f) => (f.parent_id || null) === parentId && f.id !== excludedId)
+    .filter(
+      (f) => (f.parent_id || null) === parentId && !excludedIds.includes(f.id),
+    )
     .flatMap((f) => {
-      const children = buildOptions(folders, excludedId, f.id, depth + 1);
+      const children = buildOptions(folders, excludedIds, f.id, depth + 1);
       const hasChildren = children.length > 0;
       return [
         { id: f.id, name: f.name, parentId, depth, hasChildren },
@@ -15,8 +17,8 @@ const buildOptions = (folders, excludedId, parentId = null, depth = 0) =>
     });
 
 // Every folder of the user, for a FolderPicker. options is null while loading.
-export const useFolderOptions = (excludedId = null) => {
-  const [options, setOptions] = useState(null);
+export const useFolderOptions = (excludedIds = []) => {
+  const [folders, setFolders] = useState(null);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export const useFolderOptions = (excludedId = null) => {
     api
       .get("/api/folders")
       .then(({ data }) => {
-        if (isCurrent) setOptions(buildOptions(data.folders, excludedId));
+        if (isCurrent) setFolders(data.folders);
       })
       .catch(() => {
         if (isCurrent) setHasError(true);
@@ -32,7 +34,7 @@ export const useFolderOptions = (excludedId = null) => {
     return () => {
       isCurrent = false;
     };
-  }, [excludedId]);
+  }, []);
 
-  return { options, hasError };
+  return { options: folders && buildOptions(folders, excludedIds), hasError };
 };

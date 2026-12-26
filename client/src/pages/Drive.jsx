@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { toast } from "react-hot-toast";
 import { useNavigate, useParams } from "react-router-dom";
 import { FolderXIcon, SearchIcon, UploadCloudIcon } from "lucide-react";
-import api, { getErrorMessage } from "../config/api";
+import { copyShareLink } from "../assets/assets";
+import api from "../config/api";
 import { useApp } from "../context/AppContext";
+import { showError } from "../context/showError";
 import { useDriveView } from "../hooks/useDriveView";
+import { useItemActions } from "../hooks/useItemActions";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useSelection } from "../hooks/useSelection";
 import { useThumbnailRefresh } from "../hooks/useThumbnailRefresh";
 import Breadcrumbs from "../components/drive/Breadcrumbs";
 import CreateFolderModal from "../components/drive/CreateFolderModal";
@@ -16,11 +19,12 @@ import MoveModal from "../components/drive/MoveModal";
 import NewItemMenu from "../components/drive/NewItemMenu";
 import PreviewModal from "../components/drive/PreviewModal";
 import RenameModal from "../components/drive/RenameModal";
+import SelectionBar from "../components/drive/SelectionBar";
 import ShareModal from "../components/drive/ShareModal";
 import ViewToggle from "../components/drive/ViewToggle";
+import SortMenu from "../components/layout/SortMenu";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
-import { showUndoToast } from "../components/ui/showUndoToast";
 import { Loader } from "../components/ui/Loader";
 
 const MODALS = {
@@ -43,16 +47,23 @@ const Drive = () => {
     uploadFiles,
     uploadVersion,
     reloadCount,
-    reloadItems,
   } = useApp();
 
   // Which folder the last finished fetch was for, and whether it succeeded
   const [loaded, setLoaded] = useState(null);
-  const [modal, setModal] = useState(null); // { type, kind, item }
+  const [modal, setModal] = useState(null); // { type, kind, item } or { type, items }
   const [view, setView] = useDriveView();
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const isReady = loaded?.folderId === folderId;
   const isSearching = searchQuery.trim() !== "";
+  const { moveToTrash, download } = useItemActions();
+  const selection = useSelection({
+    // Folders can only be picked in the list
+    folders: view === "list" ? folders : [],
+    files,
+    scope: `${folderId} ${searchQuery.trim()}`,
+  });
+  const isSelecting = isReady && loaded.ok && selection.count > 0;
   usePageTitle(breadcrumbs.at(-1).name);
 
   useEffect(() => {
@@ -85,32 +96,35 @@ const Drive = () => {
     navigate(`/drive/${folder.id}`);
   };
 
-  const restore = async (kind, item) => {
-    try {
-      await api.post(`/api/${kind}s/${item.id}/restore`);
-      toast.success(`"${item.name}" restored`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to restore"));
-    }
-    // Not this folder: another one may be open by now
-    reloadItems();
-  };
+  // An action of one item in its menu, for the functions that take many
+  const asItems = (kind, item) => ({
+    folders: kind === "folder" ? [item] : [],
+    files: kind === "file" ? [item] : [],
+  });
 
-  const moveToTrash = async (kind, item) => {
+  // Without a working link the share window opens, so nothing is shared by accident
+  const copyLinkOf = async (kind, item) => {
     try {
-      await api.delete(`/api/${kind}s/${item.id}`);
-      showUndoToast(`"${item.name}" moved to trash`, () => restore(kind, item));
-      fetchDriveContent(folderId);
+      const { data } = await api.get("/api/shares");
+      const share = data.shares.find(
+        (s) => s.resource_type === kind && s.resource_id === item.id,
+      );
+      const isExpired =
+        share?.expires_at && new Date(share.expires_at) <= new Date();
+      if (share && !isExpired) await copyShareLink(share.token);
+      else setModal({ type: "share", kind, item });
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to move to trash"));
+      showError(error, "Failed to copy the link");
     }
   };
 
   const getActions = (kind) => ({
+    onCopyLink: (item) => copyLinkOf(kind, item),
+    onDownload: (item) => download(asItems(kind, item)),
     onShare: (item) => setModal({ type: "share", kind, item }),
     onRename: (item) => setModal({ type: "rename", kind, item }),
-    onMove: (item) => setModal({ type: "move", kind, item }),
-    onDelete: (item) => moveToTrash(kind, item),
+    onMove: (item) => setModal({ type: "move", items: asItems(kind, item) }),
+    onDelete: (item) => moveToTrash(asItems(kind, item)),
   });
 
   const renderContent = () => {
@@ -150,6 +164,7 @@ const Drive = () => {
         onPreview={(item) => setModal({ type: "preview", kind: "file", item })}
         folderActions={getActions("folder")}
         fileActions={getActions("file")}
+        selection={selection}
       />
     );
   };
@@ -166,7 +181,17 @@ const Drive = () => {
         <input {...getInputProps()} />
 
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-3 min-h-9 mb-6">
-          {isSearching ? (
+          {isSelecting ? (
+            <SelectionBar
+              selection={selection}
+              onDownload={() => download(selection.items)}
+              onMove={() => setModal({ type: "move", items: selection.items })}
+              onTrash={() => {
+                moveToTrash(selection.items);
+                selection.clear();
+              }}
+            />
+          ) : isSearching ? (
             <p className="min-w-0 max-w-full truncate text-sm text-slate-500">
               Search results for{" "}
               <span className="font-medium text-slate-900">
@@ -179,6 +204,7 @@ const Drive = () => {
           {isReady && loaded.ok && (
             <div className="flex items-center gap-2 shrink-0 ml-auto">
               <ViewToggle view={view} onChange={setView} />
+              <SortMenu align="left" />
               <NewItemMenu
                 folderId={folderId}
                 onCreateFolder={() => setIsCreateFolderOpen(true)}
@@ -208,9 +234,11 @@ const Drive = () => {
         <ActiveModal
           item={modal.item}
           kind={modal.kind}
+          items={modal.items}
           onClose={() => setModal(null)}
           onDone={() => {
             setModal(null);
+            if (modal.type === "move") selection.clear();
             fetchDriveContent(folderId);
           }}
         />
