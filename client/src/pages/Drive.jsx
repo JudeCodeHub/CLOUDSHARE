@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useNavigate, useParams } from "react-router-dom";
-import { FolderXIcon, SearchIcon, UploadCloudIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  FolderInputIcon,
+  FolderXIcon,
+  SearchIcon,
+  Trash2Icon,
+  UploadCloudIcon,
+} from "lucide-react";
 import { copyShareLink } from "../assets/assets";
 import api from "../config/api";
 import { useApp } from "../context/AppContext";
@@ -175,21 +182,37 @@ const Drive = () => {
     <>
       <div
         {...getRootProps({
-          className: "relative min-h-[calc(100vh-7rem)] pt-3",
+          className: "relative min-h-[calc(100vh-104px)]",
         })}
       >
         <input {...getInputProps()} />
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-3 min-h-9 mb-6">
+        <div className="flex flex-wrap @xl:flex-nowrap items-center justify-between gap-x-4 gap-y-3 min-h-9 mb-6">
           {isSelecting ? (
             <SelectionBar
               selection={selection}
-              onDownload={() => download(selection.items)}
-              onMove={() => setModal({ type: "move", items: selection.items })}
-              onTrash={() => {
-                moveToTrash(selection.items);
-                selection.clear();
-              }}
+              actions={[
+                {
+                  icon: DownloadIcon,
+                  label: "Download",
+                  onClick: () => download(selection.items),
+                },
+                {
+                  icon: FolderInputIcon,
+                  label: "Move to...",
+                  onClick: () =>
+                    setModal({ type: "move", items: selection.items }),
+                },
+                {
+                  icon: Trash2Icon,
+                  label: "Move to trash",
+                  danger: true,
+                  onClick: () => {
+                    moveToTrash(selection.items);
+                    selection.clear();
+                  },
+                },
+              ]}
             />
           ) : isSearching ? (
             <p className="min-w-0 max-w-full truncate text-sm text-slate-500">
