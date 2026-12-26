@@ -7,7 +7,7 @@ import { startZipDownload } from "../../hooks/startDownload";
 import { toIds } from "../../hooks/useItemActions";
 import { Button } from "../ui/Button";
 import DeleteAccountModal from "./DeleteAccountModal";
-import SettingsCard from "./SettingsCard";
+import SettingsRow from "./SettingsRow";
 
 // The items in My Drive itself, because folders bring their contents along
 const fetchTopItems = async () => {
@@ -42,34 +42,32 @@ const DataSettings = () => {
 
   return (
     <>
-      <SettingsCard
+      <SettingsRow
         title="Download all files"
         description="One ZIP with all your folders and files, without the trash."
-        action={
-          <Button
-            variant="secondary"
-            icon={DownloadIcon}
-            isLoading={isPreparing}
-            onClick={handleDownload}
-          >
-            Download
-          </Button>
-        }
-      />
-      <SettingsCard
+      >
+        <Button
+          variant="secondary"
+          icon={DownloadIcon}
+          isLoading={isPreparing}
+          onClick={handleDownload}
+        >
+          Download
+        </Button>
+      </SettingsRow>
+      <SettingsRow
         danger
         title="Delete account"
         description="Deletes your account and all your files for good."
-        action={
-          <Button
-            variant="danger"
-            icon={Trash2Icon}
-            onClick={() => setIsDeleteOpen(true)}
-          >
-            Delete account
-          </Button>
-        }
-      />
+      >
+        <Button
+          variant="danger"
+          icon={Trash2Icon}
+          onClick={() => setIsDeleteOpen(true)}
+        >
+          Delete account
+        </Button>
+      </SettingsRow>
       {isDeleteOpen && (
         <DeleteAccountModal onClose={() => setIsDeleteOpen(false)} />
       )}

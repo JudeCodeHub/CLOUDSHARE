@@ -1,53 +1,13 @@
 import { useState } from "react";
 import { CheckIcon } from "lucide-react";
+import { describeLimits, PLANS } from "../../assets/plans";
 import LandingButton from "./LandingButton";
 import SectionHeading from "./SectionHeading";
 import { useReveal } from "./useReveal";
 
-// Payments are not built yet, so only the free plan can be chosen
-const PLANS = [
-  {
-    name: "Free",
-    text: "For your own files",
-    monthly: 0,
-    yearly: 0,
-    features: [
-      "1 GB of storage",
-      "Files up to 100 MB",
-      "10 AI requests a day",
-      "2 open file requests",
-    ],
-    isAvailable: true,
-  },
-  {
-    name: "Standard",
-    text: "For people who share a lot",
-    monthly: 5,
-    yearly: 4,
-    features: [
-      "50 GB of storage",
-      "Files up to 500 MB",
-      "50 AI requests a day",
-      "20 open file requests",
-    ],
-  },
-  {
-    name: "Pro",
-    text: "For big files and daily work",
-    monthly: 12,
-    yearly: 10,
-    features: [
-      "200 GB of storage",
-      "Files up to 2 GB",
-      "200 AI requests a day",
-      "Unlimited file requests",
-    ],
-  },
-];
-
 const PlanCard = ({ plan, isYearly }) => {
-  const { name, text, monthly, yearly, features, isAvailable } = plan;
-  const price = isYearly ? yearly : monthly;
+  const { name, text, isAvailable } = plan;
+  const price = plan.price[isYearly ? "yearly" : "monthly"];
 
   return (
     <li
@@ -73,7 +33,7 @@ const PlanCard = ({ plan, isYearly }) => {
         <span className="text-sm text-slate-500">a month</span>
       </p>
       <ul className="my-8 space-y-3">
-        {features.map((feature) => (
+        {describeLimits(plan.limits).map((feature) => (
           <li
             key={feature}
             className="flex items-center gap-2.5 text-[15px] text-slate-700"
@@ -140,7 +100,7 @@ const Pricing = () => {
         </div>
         <ul className="mt-12 lg:mt-16 grid lg:grid-cols-3 gap-5">
           {PLANS.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} isYearly={isYearly} />
+            <PlanCard key={plan.id} plan={plan} isYearly={isYearly} />
           ))}
         </ul>
       </div>

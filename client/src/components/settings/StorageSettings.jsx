@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { formatBytes, pluralizeFiles } from "../../assets/assets";
 import api from "../../config/api";
 import { useApp } from "../../context/AppContext";
-import { Button } from "../ui/Button";
 import { Loader } from "../ui/Loader";
-import SettingsCard from "./SettingsCard";
+import LoadError from "./LoadError";
+import SettingsRow from "./SettingsRow";
 
 const KINDS = {
   images: { label: "Images", color: "bg-green-500" },
@@ -40,14 +40,7 @@ const StorageSettings = () => {
 
   const renderDetails = () => {
     if (hasError) {
-      return (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          Couldn't load your storage.
-          <Button variant="secondary" size="sm" onClick={loadStorage}>
-            Try again
-          </Button>
-        </div>
-      );
+      return <LoadError what="your storage" onRetry={loadStorage} />;
     }
     if (!storage) return <Loader className="py-6" />;
     return (
@@ -98,12 +91,12 @@ const StorageSettings = () => {
   };
 
   return (
-    <SettingsCard
+    <SettingsRow
       title={`${formatBytes(used)} of ${formatBytes(limit)} used`}
       description={`${formatBytes(Math.max(0, limit - used))} free`}
     >
       {renderDetails()}
-    </SettingsCard>
+    </SettingsRow>
   );
 };
 

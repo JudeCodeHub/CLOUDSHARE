@@ -8,7 +8,7 @@ import {
 import { useDriveView } from "../../hooks/useDriveView";
 import { useTheme } from "../../hooks/useTheme";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import SettingsCard from "./SettingsCard";
+import SettingsRow from "./SettingsRow";
 
 const THEMES = [
   { value: "light", label: "Light", icon: SunIcon },
@@ -26,25 +26,36 @@ const AppearanceSettings = () => {
   const [view, setView] = useDriveView();
 
   return (
-    <SettingsCard
-      title="Appearance"
-      description="These choices are saved in this browser."
-    >
-      <div className="max-w-md space-y-5">
-        <SegmentedControl
-          label="Theme (System follows your device)"
-          options={THEMES}
-          value={theme}
-          onChange={setTheme}
-        />
-        <SegmentedControl
-          label="Show files and folders as"
-          options={VIEWS}
-          value={view}
-          onChange={setView}
-        />
-      </div>
-    </SettingsCard>
+    <>
+      <SettingsRow
+        title="Theme"
+        description="System follows your device. Saved in this browser."
+      >
+        <div className="max-w-md">
+          <SegmentedControl
+            label="Theme"
+            isLabelHidden
+            options={THEMES}
+            value={theme}
+            onChange={setTheme}
+          />
+        </div>
+      </SettingsRow>
+      <SettingsRow
+        title="Files and folders"
+        description="How your drive and the trash are shown. Saved in this browser."
+      >
+        <div className="max-w-md">
+          <SegmentedControl
+            label="Files and folders"
+            isLabelHidden
+            options={VIEWS}
+            value={view}
+            onChange={setView}
+          />
+        </div>
+      </SettingsRow>
+    </>
   );
 };
 

@@ -9,7 +9,7 @@ import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { PictureInput } from "../ui/PictureInput";
-import SettingsCard from "./SettingsCard";
+import SettingsRow from "./SettingsRow";
 
 const ProfileSettings = () => {
   const { user, setUser } = useApp();
@@ -38,16 +38,13 @@ const ProfileSettings = () => {
 
   return (
     <>
-      <SettingsCard>
+      <SettingsRow
+        title="Picture"
+        description="A JPG, PNG or WebP up to 10 MB."
+      >
         <PictureInput inputRef={pictureInputRef} onSelect={uploadAvatar} />
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar user={user} className="size-16 text-2xl" />
-          <div className="flex-1 basis-40 min-w-0">
-            <p className="font-medium text-slate-900 truncate">{user.name}</p>
-            <p className="text-sm text-slate-500">
-              Member since {formatDate(user.created_at)}
-            </p>
-          </div>
+        <div className="flex items-center gap-4">
+          <Avatar user={user} className="size-12 text-lg" />
           <Button
             variant="secondary"
             icon={CameraIcon}
@@ -57,12 +54,17 @@ const ProfileSettings = () => {
             {user.avatar_url ? "Change picture" : "Add picture"}
           </Button>
         </div>
-      </SettingsCard>
-
-      <SettingsCard title="Your details">
-        <form onSubmit={handleSubmit} className="max-w-md space-y-4">
+      </SettingsRow>
+      <SettingsRow
+        title="Name"
+        description="People see it when you send them a file request."
+      >
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-start gap-3 max-w-xl"
+        >
           <Input
-            label="Name"
+            aria-label="Name"
             autoComplete="name"
             maxLength={100}
             value={name}
@@ -70,22 +72,25 @@ const ProfileSettings = () => {
             error={error}
             required
           />
-          <Input
-            label="Email (can't be changed)"
-            type="email"
-            value={user.email}
-            className="opacity-60 cursor-not-allowed"
-            disabled
-          />
           <Button
             type="submit"
             isLoading={isSaving}
             disabled={!newName || newName === user.name}
+            className="h-10.5"
           >
             Save
           </Button>
         </form>
-      </SettingsCard>
+      </SettingsRow>
+      <SettingsRow
+        title="Email"
+        description="You log in with it. It can't be changed."
+      >
+        <p className="text-sm text-slate-900 break-all">{user.email}</p>
+      </SettingsRow>
+      <SettingsRow title="Member since">
+        <p className="text-sm text-slate-900">{formatDate(user.created_at)}</p>
+      </SettingsRow>
     </>
   );
 };
