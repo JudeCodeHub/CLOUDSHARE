@@ -17,7 +17,9 @@ const SELECT_SHARES = `
       'id', coalesce(f.id, d.id),
       'name', coalesce(f.name, d.name),
       'mime_type', f.mime_type,
-      'size', f.size
+      'size', f.size,
+      'icon', d.icon,
+      'color', d.color
     ) AS resource
   FROM shares s
   LEFT JOIN files f ON f.id = s.file_id

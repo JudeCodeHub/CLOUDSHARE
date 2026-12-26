@@ -81,7 +81,9 @@ publicSharesRouter.get(
     const [files, folder] = await Promise.all([
       listSharedFiles(share),
       share.folder_id &&
-        query("SELECT id, name FROM folders WHERE id = $1", [share.folder_id]),
+        query("SELECT id, name, icon, color FROM folders WHERE id = $1", [
+          share.folder_id,
+        ]),
       query("UPDATE shares SET access_count = access_count + 1 WHERE id = $1", [
         share.id,
       ]),
