@@ -19,13 +19,32 @@ export const formatDateTime = (date) =>
 export const pluralizeFiles = (count) =>
   `${count} ${count === 1 ? "file" : "files"}`;
 
-export const SORT_OPTIONS = [
-  { label: "Name (A-Z)", value: "name_asc" },
-  { label: "Name (Z-A)", value: "name_desc" },
-  { label: "Date (Newest first)", value: "date_desc" },
-  { label: "Date (Oldest first)", value: "date_asc" },
-  { label: "Size (Largest first)", value: "size_desc" },
-  { label: "Size (Smallest first)", value: "size_asc" },
+// The first order is used when a field is chosen
+export const SORT_FIELDS = [
+  {
+    value: "name",
+    label: "Name",
+    orders: [
+      { value: "asc", label: "A to Z" },
+      { value: "desc", label: "Z to A" },
+    ],
+  },
+  {
+    value: "date",
+    label: "Date",
+    orders: [
+      { value: "desc", label: "Newest first" },
+      { value: "asc", label: "Oldest first" },
+    ],
+  },
+  {
+    value: "size",
+    label: "Size",
+    orders: [
+      { value: "desc", label: "Largest first" },
+      { value: "asc", label: "Smallest first" },
+    ],
+  },
 ];
 
 // For example "1.25 MB"
