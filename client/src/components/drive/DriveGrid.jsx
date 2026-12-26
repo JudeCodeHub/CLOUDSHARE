@@ -18,6 +18,7 @@ const DriveGrid = ({
   onPreview,
   folderActions,
   fileActions,
+  selection,
 }) => (
   <div className="space-y-6">
     {folders.length > 0 && (
@@ -39,6 +40,9 @@ const DriveGrid = ({
             key={file.id}
             file={file}
             onPreview={onPreview}
+            isSelected={selection.isSelected("file", file)}
+            isSelecting={selection.count > 0}
+            onToggle={() => selection.toggle("file", file)}
             {...fileActions}
           />
         ))}

@@ -89,6 +89,7 @@ export function DropdownItem({
   onClick,
   danger = false,
   disabled = false,
+  className = "",
 }) {
   return (
     <button
@@ -99,7 +100,7 @@ export function DropdownItem({
         danger
           ? "text-red-600 hover:bg-red-50 hover:text-red-700"
           : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-      } disabled:opacity-50 disabled:cursor-not-allowed`}
+      } disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
     >
       {Icon && <Icon className="size-4 shrink-0" />}
       <span>{children}</span>
