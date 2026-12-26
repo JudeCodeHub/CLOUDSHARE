@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { isUnfinished } from "../../context/uploadQueue";
+import { useApp } from "../../context/AppContext";
 import { uploadQueue, useUploads } from "../../context/useUpload";
 import { useTimeLeft } from "../../hooks/useTimeLeft";
 import { CloudLoader } from "../ui/CloudLoader";
@@ -50,6 +51,7 @@ const useLeaveWarning = (isUploading) => {
 };
 
 const UploadPanel = () => {
+  const { isAssistantOpen } = useApp();
   const items = useUploads();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isStopOpen, setIsStopOpen] = useState(false);
@@ -85,7 +87,7 @@ const UploadPanel = () => {
         aria-label="Uploads"
         onMouseEnter={() => setIsInUse(true)}
         onMouseLeave={() => setIsInUse(false)}
-        className="fixed z-30 inset-x-0 bottom-0 sm:left-auto sm:right-6 sm:bottom-6 sm:w-96 overflow-hidden bg-raised border border-slate-300 rounded-t-2xl sm:rounded-2xl animate-slide-up"
+        className={`fixed z-30 inset-x-0 bottom-0 sm:left-auto sm:right-4.5 sm:bottom-4.5 md:right-6.5 md:bottom-6.5 sm:w-96 overflow-hidden bg-raised border border-slate-300 rounded-t-2xl sm:rounded-2xl animate-slide-up ${isAssistantOpen ? "xl:right-105.5" : ""}`}
       >
         <div className="flex items-center gap-1 py-2 pl-3 pr-3">
           <CloudLoader

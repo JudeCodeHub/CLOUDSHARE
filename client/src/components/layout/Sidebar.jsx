@@ -41,15 +41,15 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside
-        className={`fixed top-0 left-0 bottom-0 z-40 w-64 bg-surface border-r border-slate-200 flex flex-col transition-transform duration-300 md:translate-x-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed top-0 left-0 bottom-0 md:bottom-3 z-40 w-64 overflow-hidden bg-surface border-r md:border-b border-slate-200 md:rounded-br-2xl flex flex-col transition-transform duration-300 md:translate-x-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-200">
-          <img src="/logo.svg" alt="Logo" className="size-12" />
+        <div className="h-16 shrink-0 flex items-center gap-3 px-6 border-b border-slate-200">
+          <img src="/logo.svg" alt="Logo" className="size-9" />
           <div>
-            <h1 className="text-xl font-medium uppercase text-slate-800">
+            <h1 className="text-lg leading-tight font-medium uppercase text-slate-800">
               CloudShare
             </h1>
-            <p className="text-xs text-slate-500 tracking-wider font-medium uppercase">
+            <p className="text-[11px] leading-tight text-slate-500 tracking-wider font-medium uppercase">
               Cloud Storage
             </p>
           </div>
