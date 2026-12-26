@@ -2,8 +2,8 @@ import { LayoutGridIcon, ListIcon } from "lucide-react";
 import { SegmentedControl } from "../ui/SegmentedControl";
 
 const VIEWS = [
-  { value: "grid", label: "Grid view", icon: LayoutGridIcon },
   { value: "list", label: "List view", icon: ListIcon },
+  { value: "grid", label: "Grid view", icon: LayoutGridIcon },
 ];
 
 const ViewToggle = ({ view, onChange }) => (

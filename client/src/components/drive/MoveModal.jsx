@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import api, { getErrorMessage } from "../../config/api";
 import { useFolderOptions } from "../../hooks/useFolderOptions";
+import { describeItems, toIds } from "../../hooks/useItemActions";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Loader } from "../ui/Loader";
@@ -9,11 +10,20 @@ import FolderPicker from "./FolderPicker";
 
 const MY_DRIVE = { id: null, name: "My Drive", depth: 0 };
 
-const MoveModal = ({ item, kind, onClose, onDone }) => {
-  const isFolder = kind === "folder";
-  const currentParentId = (isFolder ? item.parent_id : item.folder_id) || null;
+// The folder that all items are in, or undefined if they come from different ones
+const getCommonParentId = ({ folders, files }) => {
+  const parentIds = new Set([
+    ...folders.map((folder) => folder.parent_id ?? null),
+    ...files.map((file) => file.folder_id ?? null),
+  ]);
+  return parentIds.size === 1 ? [...parentIds][0] : undefined;
+};
 
-  const { options, hasError } = useFolderOptions(isFolder ? item.id : null);
+// items: { folders, files }
+const MoveModal = ({ items, onClose, onDone }) => {
+  const currentParentId = getCommonParentId(items);
+
+  const { options, hasError } = useFolderOptions(toIds(items).folder_ids);
   const [targetId, setTargetId] = useState(currentParentId);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -27,10 +37,10 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
   const handleMove = async () => {
     setIsSaving(true);
     try {
-      await api.patch(
-        `/api/${kind}s/${item.id}/move`,
-        isFolder ? { target_parent: targetId } : { target_folder: targetId },
-      );
+      await api.post("/api/items/move", {
+        items: toIds(items),
+        target_folder: targetId,
+      });
       toast.success("Moved successfully");
       onDone();
     } catch (error) {
@@ -40,7 +50,7 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={`Move "${item.name}"`}>
+    <Modal isOpen onClose={onClose} title={`Move ${describeItems(items)}`}>
       {options ? (
         <FolderPicker
           options={[
@@ -61,7 +71,9 @@ const MoveModal = ({ item, kind, onClose, onDone }) => {
         <Button
           onClick={handleMove}
           isLoading={isSaving}
-          disabled={!options || targetId === currentParentId}
+          disabled={
+            !options || targetId === undefined || targetId === currentParentId
+          }
         >
           Move here
         </Button>
