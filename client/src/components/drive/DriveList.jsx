@@ -2,12 +2,13 @@ import { ArrowDownIcon, ArrowUpIcon, FolderIcon } from "lucide-react";
 import { formatBytes, formatDate } from "../../assets/assets";
 import { useApp } from "../../context/AppContext";
 import { SectionLabel } from "../ui/SectionLabel";
-import { ItemDropdown } from "../ui/ItemDropdown";
 import FileThumbnail from "./FileThumbnail";
+import RowActions from "./RowActions";
+import SelectCheckbox from "./SelectCheckbox";
 
 // The first click on a column shows A-Z, the largest or the newest first
 const COLUMNS = [
-  { key: "name", label: "Name", firstDirection: "asc", className: "pl-4" },
+  { key: "name", label: "Name", firstDirection: "asc", className: "" },
   {
     key: "size",
     label: "Size",
@@ -57,12 +58,32 @@ const ColumnHeader = ({ column, sortBy, onSort }) => {
 };
 
 // The name button covers the whole row, so the row is clickable and focusable
-const Row = ({ item, picture, size, onOpen, children }) => {
+const Row = ({
+  item,
+  picture,
+  size,
+  onOpen,
+  isSelected,
+  isSelecting,
+  onToggle,
+  children,
+}) => {
   const date = formatDate(item.created_at);
 
   return (
-    <tr className="group relative [&>td]:border-t [&>td]:border-slate-200 [&>td]:transition-colors hover:[&>td]:bg-slate-50 last:[&>td:first-child]:rounded-bl-2xl last:[&>td:last-child]:rounded-br-2xl">
-      <td className="py-2 pl-4 pr-3">
+    <tr
+      className={`group relative [&>td]:border-t [&>td]:border-slate-200 [&>td]:transition-colors last:[&>td:first-child]:rounded-bl-2xl last:[&>td:last-child]:rounded-br-2xl ${isSelected ? "[&>td]:bg-green-50" : "hover:[&>td]:bg-slate-50"}`}
+    >
+      <td className="pl-4">
+        <SelectCheckbox
+          name={item.name}
+          isSelected={isSelected}
+          isAlwaysVisible={isSelecting}
+          onToggle={onToggle}
+          className="relative w-fit"
+        />
+      </td>
+      <td className="py-2 pr-3">
         <div className="flex items-center gap-3">
           {picture}
           <div className="flex-1 min-w-0">
@@ -114,6 +135,9 @@ const Section = ({ title, columns, children }) => {
         >
           <thead>
             <tr>
+              <th scope="col" className="w-12">
+                <span className="sr-only">Select</span>
+              </th>
               {columns.map((column) => (
                 <ColumnHeader
                   key={column.key}
@@ -122,8 +146,11 @@ const Section = ({ title, columns, children }) => {
                   onSort={setSortBy}
                 />
               ))}
-              <th scope="col" className="w-14">
-                <span className="sr-only">Actions</span>
+              <th
+                scope="col"
+                className="w-18 lg:w-40 pr-4 lg:pr-0 lg:pl-7.5 text-right lg:text-left text-xs font-semibold text-slate-500"
+              >
+                Actions
               </th>
             </tr>
           </thead>
@@ -144,6 +171,7 @@ const DriveList = ({
   onPreview,
   folderActions,
   fileActions,
+  selection,
 }) => (
   <div className="space-y-6">
     {folders.length > 0 && (
@@ -153,16 +181,17 @@ const DriveList = ({
             key={folder.id}
             item={folder}
             onOpen={onOpen}
+            isSelected={selection.isSelected("folder", folder)}
+            isSelecting={selection.count > 0}
+            onToggle={() => selection.toggle("folder", folder)}
             picture={
               <div className="size-9 shrink-0 rounded-lg bg-green-50 border border-green-100 flex items-center justify-center">
                 <FolderIcon className="size-5 text-green-600 fill-green-200" />
               </div>
             }
           >
-            <ItemDropdown
+            <RowActions
               item={folder}
-              isAlwaysVisible
-              align="side"
               prefersUp={
                 files.length === 0 && index >= folders.length - ROWS_OPENING_UP
               }
@@ -180,6 +209,9 @@ const DriveList = ({
             item={file}
             size={formatBytes(file.size)}
             onOpen={onPreview}
+            isSelected={selection.isSelected("file", file)}
+            isSelecting={selection.count > 0}
+            onToggle={() => selection.toggle("file", file)}
             picture={
               <FileThumbnail
                 file={file}
@@ -188,10 +220,8 @@ const DriveList = ({
               />
             }
           >
-            <ItemDropdown
+            <RowActions
               item={file}
-              isAlwaysVisible
-              align="side"
               prefersUp={index >= files.length - ROWS_OPENING_UP}
               onPreview={onPreview}
               {...fileActions}

@@ -1,5 +1,6 @@
 import {
   MoreVerticalIcon,
+  DownloadIcon,
   EyeIcon,
   Share2Icon,
   Edit2Icon,
@@ -11,14 +12,19 @@ import { Dropdown, DropdownItem } from "./Dropdown";
 export function ItemDropdown({
   item,
   isAlwaysVisible = false,
+  hasOuterButtons = false,
   align,
   prefersUp = false,
   onPreview,
+  onDownload,
   onShare,
   onRename,
   onMove,
   onDelete,
 }) {
+  // Large screens show these actions as buttons next to the menu
+  const outerClassName = hasOuterButtons ? "lg:hidden" : "";
+
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <Dropdown
@@ -34,21 +40,33 @@ export function ItemDropdown({
           </button>
         }
       >
+        <DropdownItem icon={Share2Icon} onClick={() => onShare(item)}>
+          Share link
+        </DropdownItem>
         {onPreview && (
           <DropdownItem icon={EyeIcon} onClick={() => onPreview(item)}>
             Preview
           </DropdownItem>
         )}
-        <DropdownItem icon={Share2Icon} onClick={() => onShare(item)}>
-          Share Link
-        </DropdownItem>
         <DropdownItem icon={Edit2Icon} onClick={() => onRename(item)}>
           Rename
         </DropdownItem>
         <DropdownItem icon={FolderInputIcon} onClick={() => onMove(item)}>
           Move to...
         </DropdownItem>
-        <DropdownItem icon={Trash2Icon} danger onClick={() => onDelete(item)}>
+        <DropdownItem
+          icon={DownloadIcon}
+          className={outerClassName}
+          onClick={() => onDownload(item)}
+        >
+          Download
+        </DropdownItem>
+        <DropdownItem
+          icon={Trash2Icon}
+          danger
+          className={outerClassName}
+          onClick={() => onDelete(item)}
+        >
           Move to trash
         </DropdownItem>
       </Dropdown>
