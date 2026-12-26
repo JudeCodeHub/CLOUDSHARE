@@ -5,6 +5,7 @@ import {
   Share2Icon,
   Edit2Icon,
   FolderInputIcon,
+  PaletteIcon,
   Trash2Icon,
 } from "lucide-react";
 import { Dropdown, DropdownItem } from "./Dropdown";
@@ -19,6 +20,7 @@ export function ItemDropdown({
   onDownload,
   onShare,
   onRename,
+  onChangeIcon,
   onMove,
   onDelete,
 }) {
@@ -51,6 +53,11 @@ export function ItemDropdown({
         <DropdownItem icon={Edit2Icon} onClick={() => onRename(item)}>
           Rename
         </DropdownItem>
+        {onChangeIcon && (
+          <DropdownItem icon={PaletteIcon} onClick={() => onChangeIcon(item)}>
+            Edit icon
+          </DropdownItem>
+        )}
         <DropdownItem icon={FolderInputIcon} onClick={() => onMove(item)}>
           Move to...
         </DropdownItem>

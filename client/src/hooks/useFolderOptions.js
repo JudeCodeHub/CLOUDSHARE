@@ -10,10 +10,7 @@ const buildOptions = (folders, excludedIds, parentId = null, depth = 0) =>
     .flatMap((f) => {
       const children = buildOptions(folders, excludedIds, f.id, depth + 1);
       const hasChildren = children.length > 0;
-      return [
-        { id: f.id, name: f.name, parentId, depth, hasChildren },
-        ...children,
-      ];
+      return [{ ...f, parentId, depth, hasChildren }, ...children];
     });
 
 // Every folder of the user, for a FolderPicker. options is null while loading.

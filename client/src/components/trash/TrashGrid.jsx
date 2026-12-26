@@ -1,13 +1,13 @@
 import { formatBytes, formatDate } from "../../assets/assets";
 import FileThumbnail from "../drive/FileThumbnail";
-import FolderPicture from "../drive/FolderPicture";
+import FolderPicture from "../folder/FolderPicture";
 import GridSection from "../drive/GridSection";
 import SelectCheckbox from "../drive/SelectCheckbox";
 import TrashActions from "./TrashActions";
 
 const FolderCard = ({ folder, actions }) => (
   <div className="flex items-center gap-3 p-4 bg-surface border border-slate-200 rounded-2xl">
-    <FolderPicture />
+    <FolderPicture folder={folder} />
     <p
       title={folder.name}
       className="flex-1 min-w-0 truncate text-sm font-medium text-slate-900"

@@ -169,7 +169,16 @@ const Drive = () => {
         files={files}
         onOpen={openFolder}
         onPreview={(item) => setModal({ type: "preview", kind: "file", item })}
-        folderActions={getActions("folder")}
+        folderActions={{
+          ...getActions("folder"),
+          onChangeIcon: (item) =>
+            setModal({
+              type: "rename",
+              kind: "folder",
+              item,
+              showsIcons: true,
+            }),
+        }}
         fileActions={getActions("file")}
         selection={selection}
       />
@@ -258,6 +267,7 @@ const Drive = () => {
           item={modal.item}
           kind={modal.kind}
           items={modal.items}
+          showsIcons={modal.showsIcons}
           onClose={() => setModal(null)}
           onDone={() => {
             setModal(null);
