@@ -61,6 +61,14 @@ export const getObject = async (key) => {
   return Buffer.from(await Body.transformToByteArray());
 };
 
+// signal stops the transfer
+export const getObjectStream = async (key, signal) => {
+  const { Body } = await s3.send(new GetObjectCommand({ Bucket, Key: key }), {
+    abortSignal: signal,
+  });
+  return Body;
+};
+
 // Deletes up to 1000 objects and returns the keys that are gone
 export const deleteObjects = async (keys) => {
   const { Errors = [] } = await s3.send(

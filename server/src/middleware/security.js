@@ -54,6 +54,9 @@ export const avatarLimiter = limiter({
   limit: 30,
 });
 
+// A ZIP passes through the server, unlike other downloads
+export const zipLimiter = limiter({ windowMs: 15 * 60 * 1000, limit: 60 });
+
 // Slows down guessing the password of a share link
 export const unlockLimiter = limiter({
   windowMs: 15 * 60 * 1000,
