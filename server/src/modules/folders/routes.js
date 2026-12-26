@@ -1,16 +1,19 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query, withUserLock } from "../../db/pool.js";
-import { HttpError, notFound } from "../../lib/errors.js";
+import { withUserLock } from "../../db/pool.js";
+import { HttpError } from "../../lib/errors.js";
 import { folderSort, searchText } from "../../lib/sorting.js";
 import { idParams, itemName, validate } from "../../middleware/validate.js";
 import {
   checkFolder,
+  createFolder,
   FOLDER_COLUMNS,
   FOLDER_TREE,
   folderRef,
   getAncestors,
+  getFolder,
   listFolders,
+  renameFolder,
 } from "./folders.js";
 
 export const foldersRouter = Router();
@@ -42,41 +45,22 @@ foldersRouter.post(
   }),
   async (req, res) => {
     const { name, parent_id } = req.valid.body;
-    const folder = await withUserLock(req.userId, async (db) => {
-      await checkFolder(db, req.userId, parent_id);
-      const { rows } = await db.query(
-        `INSERT INTO folders (owner_id, parent_id, name) VALUES ($1, $2, $3)
-         RETURNING ${FOLDER_COLUMNS}`,
-        [req.userId, parent_id, name],
-      );
-      return rows[0];
-    });
+    const folder = await createFolder(req.userId, name, parent_id);
     res.status(201).json({ folder });
   },
 );
 
 foldersRouter.get("/:id", validate({ params: idParams }), async (req, res) => {
-  const { rows } = await query(
-    `SELECT ${FOLDER_COLUMNS} FROM folders
-     WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL`,
-    [req.valid.params.id, req.userId],
-  );
-  if (rows.length === 0) throw notFound("Folder");
-  res.json({ folder: rows[0], breadcrumbs: await getAncestors(rows[0].id) });
+  const folder = await getFolder(req.userId, req.valid.params.id);
+  res.json({ folder, breadcrumbs: await getAncestors(folder.id) });
 });
 
 foldersRouter.patch(
   "/:id/rename",
   validate({ params: idParams, body: z.object({ name: itemName }) }),
   async (req, res) => {
-    const { rows } = await query(
-      `UPDATE folders SET name = $3, updated_at = now()
-       WHERE id = $1 AND owner_id = $2 AND trashed_at IS NULL
-       RETURNING ${FOLDER_COLUMNS}`,
-      [req.valid.params.id, req.userId, req.valid.body.name],
-    );
-    if (rows.length === 0) throw notFound("Folder");
-    res.json({ folder: rows[0] });
+    const { params, body } = req.valid;
+    res.json({ folder: await renameFolder(req.userId, params.id, body.name) });
   },
 );
 
