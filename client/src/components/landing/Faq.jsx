@@ -11,7 +11,7 @@ const QUESTIONS = [
   },
   {
     question: "How much can I store for free?",
-    answer: "1 GB in total, and each file can be up to 500 MB.",
+    answer: "1 GB in total, and each file can be up to 100 MB.",
   },
   {
     question: "Can I control who opens a shared link?",
