@@ -24,10 +24,7 @@ const CLOSED_MESSAGES = {
   in_trash: "This request is closed",
 };
 
-const receive = createReceiver({
-  maxFiles: MAX_FILES,
-  maxFileSizeMb: MAX_FILE_SIZE_MB,
-});
+const receive = createReceiver({ maxFiles: MAX_FILES });
 
 const uploadBody = z.object({
   name: z
@@ -93,7 +90,12 @@ publicRequestsRouter.post(
     const files = await receive(
       req,
       res,
-      { ownerId, freeSpace, fullMessage: FULL_MESSAGE },
+      {
+        ownerId,
+        freeSpace,
+        fullMessage: FULL_MESSAGE,
+        maxFileSizeMb: MAX_FILE_SIZE_MB,
+      },
       (uploaded) => {
         const { name } = uploadBody.parse(req.body);
         return withUserLock(ownerId, async (db) => {
