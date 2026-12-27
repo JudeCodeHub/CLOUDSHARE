@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { query, withUserLock } from "../../db/pool.js";
-import { notFound } from "../../lib/errors.js";
+import { HttpError, notFound } from "../../lib/errors.js";
 import { idParams, validate } from "../../middleware/validate.js";
 import { checkFolder } from "../folders/folders.js";
+import { getLimits } from "../plans/plans.js";
 import { REQUEST_STATUS } from "./requests.js";
 
 const SELECT_REQUESTS = `
@@ -61,6 +62,27 @@ const getRequest = async (userId, id) => {
   return rows[0];
 };
 
+const countOpen = async (db, userId) => {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS open
+     FROM file_requests r JOIN folders d ON d.id = r.folder_id
+     WHERE r.owner_id = $1 AND ${REQUEST_STATUS} = 'open'`,
+    [userId],
+  );
+  return rows[0].open;
+};
+
+// Run after a change: throwing undoes it
+const checkOpenLimit = async (db, userId) => {
+  const { requests } = await getLimits(db, userId);
+  if ((await countOpen(db, userId)) > requests) {
+    throw new HttpError(
+      403,
+      `Your plan allows ${requests} open file requests. Close one first.`,
+    );
+  }
+};
+
 export const requestsRouter = Router();
 
 requestsRouter.get("/", async (req, res) => {
@@ -97,6 +119,7 @@ requestsRouter.post("/", validate({ body: createBody }), async (req, res) => {
         expires_at,
       ],
     );
+    await checkOpenLimit(db, req.userId);
     return rows[0].id;
   });
   res.status(201).json({ request: await getRequest(req.userId, id) });
@@ -108,29 +131,36 @@ requestsRouter.patch(
   async (req, res) => {
     const { id } = req.valid.params;
     const { title, message, expires_at, is_closed } = req.valid.body;
-    await query(
-      `UPDATE file_requests SET
-         title = coalesce($3, title),
-         message = CASE WHEN $4 THEN $5 ELSE message END,
-         expires_at = CASE WHEN $6 THEN $7::timestamptz ELSE expires_at END,
-         closed_at = CASE $8::boolean
-           WHEN true THEN coalesce(closed_at, now())
-           WHEN false THEN NULL
-           ELSE closed_at
-         END,
-         updated_at = now()
-       WHERE id = $1 AND owner_id = $2`,
-      [
-        id,
-        req.userId,
-        title,
-        message !== undefined,
-        message,
-        expires_at !== undefined,
-        expires_at,
-        is_closed,
-      ],
-    );
+    await withUserLock(req.userId, async (db) => {
+      const openBefore = await countOpen(db, req.userId);
+      await db.query(
+        `UPDATE file_requests SET
+           title = coalesce($3, title),
+           message = CASE WHEN $4 THEN $5 ELSE message END,
+           expires_at = CASE WHEN $6 THEN $7::timestamptz ELSE expires_at END,
+           closed_at = CASE $8::boolean
+             WHEN true THEN coalesce(closed_at, now())
+             WHEN false THEN NULL
+             ELSE closed_at
+           END,
+           updated_at = now()
+         WHERE id = $1 AND owner_id = $2`,
+        [
+          id,
+          req.userId,
+          title,
+          message !== undefined,
+          message,
+          expires_at !== undefined,
+          expires_at,
+          is_closed,
+        ],
+      );
+      // Reopening counts like a new request; other edits are always allowed
+      if ((await countOpen(db, req.userId)) > openBefore) {
+        await checkOpenLimit(db, req.userId);
+      }
+    });
     res.json({ request: await getRequest(req.userId, id) });
   },
 );

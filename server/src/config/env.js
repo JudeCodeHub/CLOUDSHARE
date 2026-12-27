@@ -15,7 +15,7 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: z.stringbool().default(false),
   SESSION_DAYS: z.coerce.number().positive().default(7),
-  MAX_FILE_SIZE_MB: z.coerce.number().positive().default(500),
+  MAX_FILE_SIZE_MB: z.coerce.number().positive().default(2048),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
   // Folder with the built frontend, for serving it together with the API
   CLIENT_DIST: z.string().optional(),

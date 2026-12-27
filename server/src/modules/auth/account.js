@@ -37,9 +37,9 @@ export const getStorageDetails = async (userId) => {
 export const getUsage = async (userId) => {
   const { rows } = await query(
     `SELECT
-       (SELECT count(*) FROM messages m JOIN threads t ON t.id = m.thread_id
-        WHERE t.user_id = $1 AND m.role = 'user'
-          AND m.created_at >= date_trunc('day', now())) AS ai_requests_today,
+       coalesce((SELECT count FROM ai_requests
+                 WHERE user_id = $1 AND day = current_date), 0)
+         AS ai_requests_today,
        (SELECT count(*) FROM file_requests r JOIN folders d ON d.id = r.folder_id
         WHERE r.owner_id = $1 AND ${REQUEST_STATUS} = 'open') AS open_file_requests`,
     [userId],

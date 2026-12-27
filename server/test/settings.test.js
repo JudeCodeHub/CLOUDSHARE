@@ -129,12 +129,8 @@ test("usage counts today's questions and the open requests", async () => {
   const { data } = await create("Closed");
   await user.patch(`/api/requests/${data.request.id}`, { is_closed: true });
   await server.pool.query(
-    `WITH thread AS (
-       INSERT INTO threads (user_id, title) VALUES ($1, 'Chat') RETURNING id
-     )
-     INSERT INTO messages (thread_id, role, created_at)
-     SELECT id, role, now() - age::interval FROM thread, (VALUES
-       ('user', '0'), ('assistant', '0'), ('user', '2 days')) AS m (role, age)`,
+    `INSERT INTO ai_requests (user_id, day, count)
+     VALUES ($1, current_date, 1), ($1, current_date - 2, 5)`,
     [user.id],
   );
   assert.deepEqual(await getUsage(), {

@@ -42,19 +42,20 @@ const s3Engine = {
 };
 
 // receive() stores the uploads and passes them to save(), or keeps none of them
-export const createReceiver = ({ maxFiles, maxFileSizeMb }) => {
-  const parse = multer({
-    storage: s3Engine,
-    defParamCharset: "utf8",
-    limits: {
-      files: maxFiles,
-      fileSize: maxFileSizeMb * 1024 * 1024,
-      fields: 10,
-      fieldSize: 10 * 1024,
-    },
-  }).array("files");
+export const createReceiver = ({ maxFiles }) => {
+  const createParser = (maxFileSizeMb) =>
+    multer({
+      storage: s3Engine,
+      defParamCharset: "utf8",
+      limits: {
+        files: maxFiles,
+        fileSize: maxFileSizeMb * 1024 * 1024,
+        fields: 10,
+        fieldSize: 10 * 1024,
+      },
+    }).array("files");
 
-  const toHttpError = (error) => {
+  const toHttpError = (error, maxFileSizeMb) => {
     if (!(error instanceof multer.MulterError)) return error;
     if (error.code === "LIMIT_FILE_SIZE") {
       return new HttpError(413, `Files can be at most ${maxFileSizeMb} MB`);
@@ -65,12 +66,14 @@ export const createReceiver = ({ maxFiles, maxFileSizeMb }) => {
     return new HttpError(400, "Invalid upload");
   };
 
-  return async (req, res, { ownerId, freeSpace, fullMessage }, save) => {
+  return async (req, res, options, save) => {
+    const { ownerId, freeSpace, fullMessage, maxFileSizeMb } = options;
+    const parse = createParser(maxFileSizeMb);
     req.upload = { ownerId, freeSpace, fullMessage, keys: [] };
     try {
       await new Promise((resolve, reject) => {
         parse(req, res, (error) =>
-          error ? reject(toHttpError(error)) : resolve(),
+          error ? reject(toHttpError(error, maxFileSizeMb)) : resolve(),
         );
       });
       if (!req.files?.length) {

@@ -1,5 +1,6 @@
 import { query, withTransaction } from "../../db/pool.js";
 import { HttpError, notFound } from "../../lib/errors.js";
+import { getLimits } from "../plans/plans.js";
 
 const UNIQUE_VIOLATION = "23505";
 const MESSAGE_COLUMNS = "id, role, text, parts, status, created_at";
@@ -74,6 +75,23 @@ export const setCurrentThread = async (userId, threadId) => {
   );
 };
 
+// Throwing rolls back the count and the question together
+const countRequest = async (db, userId) => {
+  const { aiRequests } = await getLimits(db, userId);
+  const { rows } = await db.query(
+    `INSERT INTO ai_requests (user_id) VALUES ($1)
+     ON CONFLICT (user_id, day) DO UPDATE SET count = ai_requests.count + 1
+     RETURNING count`,
+    [userId],
+  );
+  if (rows[0].count > aiRequests) {
+    throw new HttpError(
+      429,
+      `You used your ${aiRequests} AI requests for today. Try again tomorrow.`,
+    );
+  }
+};
+
 // Saves the question with an empty reply, in a new chat if there is no threadId
 export const addQuestion = async (userId, { threadId, title, text }) => {
   try {
@@ -95,6 +113,7 @@ export const addQuestion = async (userId, { threadId, title, text }) => {
          ON CONFLICT (user_id) DO UPDATE SET thread_id = excluded.thread_id`,
         [userId, id],
       );
+      await countRequest(db, userId);
       await db.query(
         "INSERT INTO messages (thread_id, role, text) VALUES ($1, 'user', $2)",
         [id, text],
