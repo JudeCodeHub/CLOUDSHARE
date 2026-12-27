@@ -29,7 +29,7 @@ const Usage = ({ label, used, limit, format = String }) => (
 
 const PlanSettings = () => {
   const { user, features } = useApp();
-  const plan = getCurrentPlan();
+  const plan = getCurrentPlan(user);
   const [period, setPeriod] = useState("monthly");
   const [usage, setUsage] = useState(null); // { ai_requests_today, open_file_requests }
   const [hasError, setHasError] = useState(false);

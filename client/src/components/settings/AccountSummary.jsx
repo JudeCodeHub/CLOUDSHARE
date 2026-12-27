@@ -25,7 +25,7 @@ const AccountSummary = () => {
         <div className="flex-1 @3xl:w-64">
           <div className="mb-2 flex items-center justify-between gap-4 text-sm">
             <span className="font-medium text-slate-900">
-              {getCurrentPlan().name} plan
+              {getCurrentPlan(user).name} plan
             </span>
             <span className="text-slate-500">
               {formatBytes(used, 1)} of {formatBytes(limit)}

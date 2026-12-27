@@ -39,8 +39,8 @@ export const PLANS = [
   },
 ];
 
-// Everyone is on the free plan until payments are built
-export const getCurrentPlan = () => PLANS[0];
+export const getCurrentPlan = (user) =>
+  PLANS.find((plan) => plan.id === user.plan) ?? PLANS[0];
 
 export const describeLimits = ({ storage, fileSize, aiRequests, requests }) => [
   `${formatBytes(storage)} of storage`,

@@ -73,19 +73,21 @@ export const createUploadQueue = ({ send, describeError }) => {
     getSavedCount: () => savedCount,
 
     // Files that don't fit are listed as failed, and the others still go up
-    add: (files, { folderId, freeSpace }) => {
+    add: (files, { folderId, freeSpace, maxFileSize }) => {
       let free = freeSpace;
       const added = files.map((file) => {
-        const fits = file.size <= free;
-        if (fits) free -= file.size;
+        let error = null;
+        if (file.size > maxFileSize) error = "Too large for your plan";
+        else if (file.size > free) error = "Not enough storage space";
+        else free -= file.size;
         return {
           id: nextId++,
           file,
           folderId,
           size: file.size,
           sent: 0,
-          status: fits ? "waiting" : "failed",
-          error: fits ? null : "Not enough storage space",
+          status: error ? "failed" : "waiting",
+          error,
         };
       });
       setItems([...items, ...added]);
