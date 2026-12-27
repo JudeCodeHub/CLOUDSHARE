@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getCurrentPlan } from "../assets/plans";
 import api from "../config/api";
 import { describeError } from "./showError";
 import { createUploadQueue, isUnfinished } from "./uploadQueue";
@@ -59,6 +60,7 @@ export const useUpload = ({ user, refreshUser }) => {
     uploadQueue.add(files, {
       folderId,
       freeSpace: user.storage_limit - user.storage_used - pendingSize,
+      maxFileSize: getCurrentPlan(user).limits.fileSize,
     });
   };
 
