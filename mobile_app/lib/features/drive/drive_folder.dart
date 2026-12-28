@@ -7,6 +7,7 @@ class DriveFolder {
     required this.color,
     required this.createdAt,
     this.parentId,
+    this.itemCount = 0,
   });
 
   factory DriveFolder.fromJson(Map<String, dynamic> json) {
@@ -17,6 +18,7 @@ class DriveFolder {
       color: json['color'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       parentId: json['parent_id'] as String?,
+      itemCount: json['item_count'] as int? ?? 0,
     );
   }
 
@@ -28,4 +30,6 @@ class DriveFolder {
   final DateTime createdAt;
   // Null in My Drive
   final String? parentId;
+  // The folders and files directly inside
+  final int itemCount;
 }
