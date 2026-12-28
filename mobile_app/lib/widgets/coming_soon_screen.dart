@@ -11,11 +11,13 @@ class ComingSoonScreen extends StatelessWidget {
     super.key,
     required this.title,
     this.links = const [],
+    this.footer,
   });
 
   final String title;
   // Each one is a button label and the address it opens
   final List<(String, String)> links;
+  final Widget? footer;
 
   void _open(BuildContext context, String path) {
     // These two replace the history instead of adding to it
@@ -40,6 +42,7 @@ class ComingSoonScreen extends StatelessWidget {
             const SizedBox(height: 12),
             AppButton(label: label, onPressed: () => _open(context, path)),
           ],
+          if (footer != null) ...[const SizedBox(height: 24), footer!],
         ],
       ),
     );
