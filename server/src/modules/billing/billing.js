@@ -6,8 +6,7 @@ import { lookupKey, productId, stripe, PAID_PLANS } from "./stripe.js";
 
 // past_due keeps the plan while Stripe tries the card again
 const PAYING = ["active", "trialing", "past_due"];
-export const getReturnUrl = (query = "") =>
-  `${env.CLIENT_URL}/settings/plan${query}`;
+const getReturnUrl = (query = "") => `${env.CLIENT_URL}/settings/plan${query}`;
 
 export const getCustomerId = async (userId) => {
   const { rows } = await query(
