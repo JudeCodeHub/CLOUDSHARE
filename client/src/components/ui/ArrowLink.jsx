@@ -1,5 +1,4 @@
-// From Uiverse.io by Creatlydev - https://uiverse.io/Creatlydev/silly-cat-86
-// MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz)
+// MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz), https://uiverse.io/Creatlydev/silly-cat-86
 import { Link } from "react-router-dom";
 
 const Arrow = ({ className }) => (

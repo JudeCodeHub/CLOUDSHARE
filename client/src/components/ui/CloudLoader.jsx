@@ -1,5 +1,4 @@
-// From Uiverse.io by andrew-manzyk - https://uiverse.io/andrew-manzyk/smart-ladybug-8
-// MIT License, Copyright (c) andrew-manzyk (Andrew Manzyk)
+// MIT License, Copyright (c) andrew-manzyk (Andrew Manzyk), https://uiverse.io/andrew-manzyk/smart-ladybug-8
 import { useId } from "react";
 
 // The stripes that move through the cloud, from -40 to 140

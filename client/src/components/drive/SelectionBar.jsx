@@ -24,8 +24,7 @@ const BarButton = ({
   </button>
 );
 
-// Takes the place of the folder path while selecting.
-// actions: [{ icon, label, danger, onClick }]
+// Replaces the folder path while selecting. actions: [{ icon, label, danger, onClick }]
 const SelectionBar = ({ selection, actions }) => (
   <div
     role="toolbar"

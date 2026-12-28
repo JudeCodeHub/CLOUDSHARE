@@ -3,8 +3,7 @@ const MAX_ACTIVE = 3;
 export const isUnfinished = (item) =>
   item.status === "waiting" || item.status === "uploading";
 
-// Uploads a few files at the same time and keeps the others waiting.
-// It lives outside React, so progress only redraws the upload panel.
+// Uploads a few files at once, outside React so progress only redraws the panel
 export const createUploadQueue = ({ send, describeError }) => {
   let items = [];
   let savedCount = 0;

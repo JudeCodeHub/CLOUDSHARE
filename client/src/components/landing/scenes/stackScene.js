@@ -37,8 +37,7 @@ const createLights = () => {
   return [key, rim, new HemisphereLight("#ffffff", "#bbf7d0", 0.35)];
 };
 
-// A stack of four slabs that opens into the layers of CloudShare.
-// onLayout gets, for every frame, where the corners of the slabs are in pixels.
+// Four slabs that open into layers; onLayout gets their corners in pixels each frame
 export const createStackScene = ({ container, isStill, onLayout, onHover }) => {
   const camera = new OrthographicCamera();
   camera.position.set(6, 5.6, 6);

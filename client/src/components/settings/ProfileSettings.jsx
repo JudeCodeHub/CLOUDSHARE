@@ -40,10 +40,7 @@ const ProfileSettings = () => {
 
   return (
     <>
-      <SettingsRow
-        title="Picture"
-        description="A JPG, PNG or WebP up to 2 MB."
-      >
+      <SettingsRow title="Picture" description="A JPG, PNG or WebP up to 2 MB.">
         <PictureInput inputRef={pictureInputRef} onSelect={uploadAvatar} />
         {/* A camera shows on hover, and always on touch screens */}
         <button

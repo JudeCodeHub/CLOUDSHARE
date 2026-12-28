@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LinkIcon, SearchIcon, UsersIcon } from "lucide-react";
+import { LinkIcon, SearchIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { filterAndSort } from "../assets/assets";
 import api, { getErrorMessage } from "../config/api";
@@ -9,7 +9,6 @@ import ShareCard from "../components/share/ShareCard";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PageHeader } from "../components/ui/PageHeader";
 import { Loader } from "../components/ui/Loader";
 
 // Lists the share links the user has created
