@@ -1,30 +1,46 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import api from "../../config/api";
 import { showError } from "../../context/showError";
 
-// Sends people to Stripe, and picks up what changed when they come back
+// The billing details, and everything that changes them
 export const useBilling = ({ user, features, refreshUser }) => {
-  const [busy, setBusy] = useState(null); // the button that is opening Stripe
+  const [busy, setBusy] = useState(null); // the button that is working
+  const [billing, setBilling] = useState(null); // { subscription, card, invoices }
+  const [hasError, setHasError] = useState(false);
   const [params, setParams] = useSearchParams();
   const hasBilling = !!features?.billing && user.has_billing;
+  // Set when the person comes back from Stripe's payment page
   const justPaid = params.get("checkout") === "done";
+  const [cardSecret, setCardSecret] = useState(null); // opens the card window
+
+  const load = useCallback(
+    () =>
+      api
+        .get("/api/billing")
+        .then(({ data }) => {
+          setBilling(data);
+          setHasError(false);
+        })
+        .catch(() => setHasError(true)),
+    [],
+  );
 
   useEffect(() => {
     if (!hasBilling) return;
-    api
-      .post("/api/billing/sync")
-      .then(async ({ data }) => {
-        await refreshUser();
-        if (!justPaid) return;
-        setParams({}, { replace: true });
-        if (data.user.plan !== "free") {
-          toast.success("Thank you! Your plan is updated", { id: "paid" });
-        }
-      })
-      .catch((error) => showError(error, "Failed to check your plan"));
-  }, [hasBilling, justPaid, refreshUser, setParams]);
+    const sync = async () => {
+      const { data } = await api.post("/api/billing/sync");
+      await refreshUser();
+      if (justPaid && data.user.plan !== "free") {
+        toast.success("Thank you! Your plan is updated", { id: "paid" });
+      }
+      if (justPaid) setParams({}, { replace: true });
+    };
+    sync()
+      .catch((error) => showError(error, "Failed to check your plan"))
+      .finally(load);
+  }, [hasBilling, justPaid, refreshUser, setParams, load]);
 
   // Pressing Back on Stripe's page can restore this one with a busy button
   useEffect(() => {
@@ -33,7 +49,7 @@ export const useBilling = ({ user, features, refreshUser }) => {
     return () => window.removeEventListener("pageshow", reset);
   }, []);
 
-  const open = async (button, path, body) => {
+  const goToStripe = async (button, path, body) => {
     setBusy(button);
     try {
       const { data } = await api.post(`/api/billing/${path}`, body);
@@ -44,9 +60,51 @@ export const useBilling = ({ user, features, refreshUser }) => {
     }
   };
 
+  const changeCard = async () => {
+    setBusy("card");
+    try {
+      const { data } = await api.post("/api/billing/card");
+      setCardSecret(data.client_secret);
+    } catch (error) {
+      showError(error, "Failed to open the card form");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Changes made without leaving the app. Returns whether it worked.
+  const change = async (button, path, body, message) => {
+    setBusy(button);
+    try {
+      await api.post(`/api/billing/${path}`, body);
+      await Promise.all([refreshUser(), load()]);
+      toast.success(message);
+      return true;
+    } catch (error) {
+      showError(error, "Failed to change your plan");
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return {
     busy,
-    checkout: (plan, period) => open(plan, "checkout", { plan, period }),
-    openPortal: (button, body = {}) => open(button, "portal", body),
+    billing,
+    hasError,
+    reload: load,
+    checkout: (plan, period) => goToStripe(plan, "checkout", { plan, period }),
+    cardSecret,
+    changeCard,
+    closeCard: () => setCardSecret(null),
+    saveCard: async (setupIntent) => {
+      const body = { setup_intent: setupIntent };
+      if (await change("card", "card/apply", body, "Your card was changed")) {
+        setCardSecret(null);
+      }
+    },
+    changePlan: (body, message) => change("change", "change", body, message),
+    cancel: () =>
+      change("cancel", "cancel", undefined, "Your plan was cancelled"),
   };
 };

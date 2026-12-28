@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
-import { CreditCardIcon } from "lucide-react";
 import { formatBytes } from "../../assets/assets";
 import { getCurrentPlan, PLANS } from "../../assets/plans";
 import api from "../../config/api";
 import { useApp } from "../../context/AppContext";
-import { Button } from "../ui/Button";
 import { Loader } from "../ui/Loader";
 import { ProgressBar } from "../ui/ProgressBar";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import BillingDetails from "./BillingDetails";
+import CancelPlanModal from "./CancelPlanModal";
+import CardModal from "./CardModal";
+import ChangePlanModal from "./ChangePlanModal";
 import LoadError from "./LoadError";
 import PlanCard from "./PlanCard";
 import SettingsRow from "./SettingsRow";
@@ -34,11 +36,10 @@ const Usage = ({ label, used, limit, format = String }) => (
 const PlanSettings = () => {
   const { user, features, refreshUser } = useApp();
   const plan = getCurrentPlan(user);
-  const { busy, checkout, openPortal } = useBilling({
-    user,
-    features,
-    refreshUser,
-  });
+  const billingActions = useBilling({ user, features, refreshUser });
+  const { busy, billing, checkout } = billingActions;
+  const [choice, setChoice] = useState(null); // the plan about to be switched to
+  const [isCancelling, setIsCancelling] = useState(false);
   const [period, setPeriod] = useState(user.plan_period ?? "monthly");
   const [usage, setUsage] = useState(null); // { ai_requests_today, open_file_requests }
   const [hasError, setHasError] = useState(false);
@@ -70,10 +71,11 @@ const PlanSettings = () => {
       return { label: "Current plan" };
     }
     if (!features?.billing) return { label: "Not available" };
+    // Cancelling is done in Billing, below
     if (isFree) {
-      return user.plan_cancels
-        ? { label: `Starts ${endDate}` }
-        : { label: "Cancel plan", onClick: () => openPortal(item.id) };
+      return {
+        label: user.plan_cancels ? `Starts ${endDate}` : "Free plan",
+      };
     }
     if (plan.id === "free") {
       return {
@@ -84,22 +86,46 @@ const PlanSettings = () => {
     }
     return {
       label: isCurrent ? `Pay ${period}` : `Switch to ${item.name}`,
-      onClick: () => openPortal(item.id, { plan: item.id, period }),
+      onClick: () => setChoice({ plan: item, period }),
     };
   };
 
-  const billingText = () => {
-    if (plan.id === "free") return "Nothing to pay on the Free plan.";
-    return user.plan_cancels
-      ? `Your ${plan.name} plan ends on ${endDate}. Your files stay.`
-      : `Paid ${user.plan_period}. Renews on ${endDate}.`;
+  const renderBilling = () => {
+    if (!features?.billing || !user.has_billing) {
+      return (
+        <p className="text-sm text-slate-500">
+          Nothing to pay on the {plan.name} plan.
+        </p>
+      );
+    }
+    if (billingActions.hasError) {
+      return <LoadError what="your billing" onRetry={billingActions.reload} />;
+    }
+    if (!billing) return <Loader className="py-6" />;
+    return (
+      <BillingDetails
+        billing={billing}
+        busy={busy}
+        onCancel={() => setIsCancelling(true)}
+        onCard={features.stripe_publishable_key && billingActions.changeCard}
+      />
+    );
+  };
+
+  const confirmCancel = async () => {
+    if (await billingActions.cancel()) setIsCancelling(false);
+  };
+
+  const confirmChange = async (body) => {
+    const message = `You're now on ${choice.plan.name}, paid ${choice.period}`;
+    if (await billingActions.changePlan(body, message)) setChoice(null);
   };
 
   const renderUsage = () => {
     if (hasError) return <LoadError what="your usage" onRetry={loadUsage} />;
     if (!usage) return <Loader className="py-6" />;
     return (
-      <div className="max-w-xl space-y-5">
+      <div className="max-w-xl ml-auto space-y-5">
         <Usage
           label="Storage"
           used={user.storage_used}
@@ -161,20 +187,34 @@ const PlanSettings = () => {
           ))}
         </ul>
       </section>
-      <SettingsRow title="Billing" description="Your card and invoices.">
-        <p className="text-sm text-slate-500">{billingText()}</p>
-        {features?.billing && user.has_billing && (
-          <Button
-            variant="secondary"
-            icon={CreditCardIcon}
-            isLoading={busy === "billing"}
-            onClick={() => openPortal("billing")}
-            className="mt-4"
-          >
-            Manage billing
-          </Button>
-        )}
+      <SettingsRow title="Billing" description="Your plan, card and invoices.">
+        {renderBilling()}
       </SettingsRow>
+      {billingActions.cardSecret && (
+        <CardModal
+          publishableKey={features.stripe_publishable_key}
+          clientSecret={billingActions.cardSecret}
+          onSaved={billingActions.saveCard}
+          onClose={billingActions.closeCard}
+        />
+      )}
+      {choice && (
+        <ChangePlanModal
+          choice={choice}
+          isBusy={busy === "change"}
+          onConfirm={confirmChange}
+          onClose={() => setChoice(null)}
+        />
+      )}
+      {isCancelling && (
+        <CancelPlanModal
+          plan={plan}
+          endDate={endDate}
+          isBusy={busy === "cancel"}
+          onConfirm={confirmCancel}
+          onClose={() => setIsCancelling(false)}
+        />
+      )}
     </>
   );
 };

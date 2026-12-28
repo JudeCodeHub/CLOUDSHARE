@@ -46,27 +46,31 @@ const DataSettings = () => {
         title="Download all files"
         description="One ZIP with all your folders and files, without the trash."
       >
-        <Button
-          variant="secondary"
-          icon={DownloadIcon}
-          isLoading={isPreparing}
-          onClick={handleDownload}
-        >
-          Download
-        </Button>
+        <div className="flex justify-end">
+          <Button
+            variant="secondary"
+            icon={DownloadIcon}
+            isLoading={isPreparing}
+            onClick={handleDownload}
+          >
+            Download
+          </Button>
+        </div>
       </SettingsRow>
       <SettingsRow
         danger
         title="Delete account"
         description="Deletes your account and all your files for good."
       >
-        <Button
-          variant="danger"
-          icon={Trash2Icon}
-          onClick={() => setIsDeleteOpen(true)}
-        >
-          Delete account
-        </Button>
+        <div className="flex justify-end">
+          <Button
+            variant="danger"
+            icon={Trash2Icon}
+            onClick={() => setIsDeleteOpen(true)}
+          >
+            Delete account
+          </Button>
+        </div>
       </SettingsRow>
       {isDeleteOpen && (
         <DeleteAccountModal onClose={() => setIsDeleteOpen(false)} />

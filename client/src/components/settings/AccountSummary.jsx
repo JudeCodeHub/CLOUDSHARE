@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { formatBytes } from "../../assets/assets";
 import { getCurrentPlan } from "../../assets/plans";
 import { useApp } from "../../context/AppContext";
@@ -21,24 +20,19 @@ const AccountSummary = () => {
           <p className="text-sm text-slate-500 truncate">{user.email}</p>
         </div>
       </div>
-      <div className="flex items-center gap-6">
-        <div className="flex-1 @3xl:w-64">
-          <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-            <span className="font-medium text-slate-900">
-              {getCurrentPlan(user).name} plan
-            </span>
-            <span className="text-slate-500">
-              {formatBytes(used, 1)} of {formatBytes(limit)}
-            </span>
-          </div>
-          <ProgressBar progress={(used / limit) * 100} />
-        </div>
-        <Link
-          to="/settings/plan"
-          className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-sm font-medium text-white whitespace-nowrap transition-colors"
-        >
-          See plans
-        </Link>
+      <div className="@3xl:w-64 @3xl:text-right">
+        <p className="flex items-baseline gap-2 @3xl:justify-end">
+          <span className="text-2xl font-semibold tracking-tight text-green-600">
+            {getCurrentPlan(user).name}
+          </span>
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-slate-400">
+            Plan
+          </span>
+        </p>
+        <p className="mt-1 mb-2.5 text-sm text-slate-500">
+          {formatBytes(used, 1)} of {formatBytes(limit)} used
+        </p>
+        <ProgressBar progress={(used / limit) * 100} />
       </div>
     </div>
   );
