@@ -1,0 +1,100 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_button.dart';
+
+// For a screen with nothing to show
+class EmptyView extends StatelessWidget {
+  const EmptyView({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    // Scrolls when the screen is too short, such as with the keyboard open
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            CircleAvatar(
+              radius: 42,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              foregroundColor: theme.colorScheme.onPrimaryContainer,
+              child: Icon(icon, size: 38),
+            ),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(fontSize: 19),
+            ),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            ?action,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// For something that failed, with a way to try again
+class ErrorView extends StatelessWidget {
+  const ErrorView({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.title = 'Something went wrong',
+    this.icon = Icons.error_outline,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyView(
+      icon: icon,
+      title: title,
+      message: message,
+      action: SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          label: 'Try again',
+          icon: Icons.refresh,
+          onPressed: onRetry,
+        ),
+      ),
+    );
+  }
+}
+
+class LoadingView extends StatelessWidget {
+  const LoadingView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: CircularProgressIndicator(semanticsLabel: 'Loading'),
+    );
+  }
+}
