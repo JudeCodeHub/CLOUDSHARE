@@ -1,14 +1,25 @@
 import 'package:cloudshare/app/app.dart';
-import 'package:cloudshare/core/server_health.dart';
+import 'package:cloudshare/features/auth/current_user.dart';
+import 'package:cloudshare/features/auth/user.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _user = User(
+  id: 'a1b2',
+  name: 'Sam',
+  email: 'sam@example.com',
+  plan: 'free',
+  storageUsed: 0,
+  storageLimit: 1,
+  hasPassword: true,
+);
 
 void main() {
   testWidgets('each tab remembers its place', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [serverHealthProvider.overrideWith((ref) => null)],
+        overrides: [currentUserProvider.overrideWith((ref) => _user)],
         child: const CloudShareApp(),
       ),
     );
@@ -23,7 +34,6 @@ void main() {
     Finder tab(String name) =>
         find.descendant(of: bar, matching: find.text(name));
 
-    await tap(find.text('Open the app'));
     await tap(find.text('Open a folder'));
     expect(find.byType(FloatingActionButton), findsOneWidget);
 

@@ -2,12 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/current_user.dart';
+import '../features/auth/splash_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
 import '../widgets/server_status.dart';
+import 'redirect.dart';
 
 // Every screen's address
 abstract final class Routes {
+  static const splash = '/splash';
   static const welcome = '/welcome';
   static const login = '/login';
   static const register = '/register';
@@ -35,19 +39,26 @@ final routerProvider = Provider<GoRouter>((ref) {
     );
   }
 
+  // Checks the address again whenever the login changes
+  final loginChanged = ValueNotifier(0);
+  ref.listen(currentUserProvider, (_, _) => loginChanged.value++);
+  ref.onDispose(loginChanged.dispose);
+
   final router = GoRouter(
-    // Starts at the drive for logged-in users from step 37
-    initialLocation: Routes.welcome,
+    initialLocation: Routes.splash,
+    refreshListenable: loginChanged,
+    redirect: (context, state) =>
+        redirectFor(ref.read(currentUserProvider), state.uri.path),
     routes: [
+      GoRoute(
+        path: Routes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       screen(
         Routes.welcome,
         'CloudShare',
         footer: const ServerStatus(),
-        links: [
-          ('Log in', Routes.login),
-          ('Create account', Routes.register),
-          ('Open the app', Routes.drive),
-        ],
+        links: [('Log in', Routes.login), ('Create account', Routes.register)],
       ),
       screen(
         Routes.login,
@@ -72,15 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(routes: [screen(Routes.shared, 'Shared links')]),
           StatefulShellBranch(routes: [screen(Routes.trash, 'Trash')]),
-          StatefulShellBranch(
-            routes: [
-              screen(
-                Routes.settings,
-                'Settings',
-                links: [('Back to welcome', Routes.welcome)],
-              ),
-            ],
-          ),
+          StatefulShellBranch(routes: [screen(Routes.settings, 'Settings')]),
         ],
       ),
     ],
