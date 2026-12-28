@@ -14,6 +14,7 @@ CloudShare is a cloud storage and file-sharing web app. Users can upload files, 
 - **Ask AI:** an assistant that finds, renames and sorts your files, with live answers
 - **Image thumbnails:** made in the background after an upload
 - **Settings:** profile, password, logged-in devices, theme, storage details, and account deletion
+- **Plans and billing:** Free, Standard and Pro with limits, paid through Stripe
 
 | Protected share link | File request for visitors |
 |---|---|
@@ -73,6 +74,8 @@ You need Node.js 22.9 or newer and Docker.
 4. Open http://localhost:5173 and create an account.
 
 The settings for emails, Google login and the AI assistant are explained in `server/.env.example`. Emails are printed in the server's terminal, and the Google and Ask AI buttons stay hidden, until you add the keys.
+
+For paid plans, add a Stripe test key to `server/.env` and run `npm run billing:setup` once in `server`.
 
 Run `npm run setup` again whenever a new database migration is added.
 
