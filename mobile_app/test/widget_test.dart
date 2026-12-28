@@ -7,7 +7,7 @@ void main() {
   testWidgets('moves between screens and back', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [currentUserProvider.overrideWith((ref) => null)],
+        overrides: [currentUserProvider.overrideWithBuild((ref, _) => null)],
         child: const CloudShareApp(),
       ),
     );

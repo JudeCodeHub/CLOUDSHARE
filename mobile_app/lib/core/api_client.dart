@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config.dart';
 import 'cookie_store.dart';
+import 'session.dart';
 
 // Every request to the server goes through this
 Dio createApiClient(CookieJar cookieJar) {
@@ -23,6 +24,19 @@ Dio createApiClient(CookieJar cookieJar) {
 
 final apiClientProvider = Provider<Dio>((ref) {
   final client = createApiClient(ref.watch(cookieJarProvider));
+  client.interceptors.add(
+    InterceptorsWrapper(
+      onError: (error, handler) {
+        // At these two, 401 doesn't mean that a login has just ended
+        const expected = {'/auth/login', '/auth/me'};
+        if (error.response?.statusCode == 401 &&
+            !expected.contains(error.requestOptions.path)) {
+          ref.read(sessionEndedProvider.notifier).report();
+        }
+        handler.next(error);
+      },
+    ),
+  );
   ref.onDispose(client.close);
   return client;
 });

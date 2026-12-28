@@ -8,6 +8,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
 import 'redirect.dart';
@@ -87,7 +88,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(routes: [screen(Routes.shared, 'Shared links')]),
           StatefulShellBranch(routes: [screen(Routes.trash, 'Trash')]),
-          StatefulShellBranch(routes: [screen(Routes.settings, 'Settings')]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
         ],
       ),
     ],
