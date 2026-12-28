@@ -1,15 +1,17 @@
 import 'dart:typed_data';
 
 import 'package:cloudshare/core/api_client.dart';
+import 'package:cloudshare/core/api_error.dart';
 import 'package:cloudshare/core/server_health.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Answers every request with one status, without a network
 class _FakeServer implements HttpClientAdapter {
-  _FakeServer(this.status);
+  _FakeServer(this.status, [this.body = '']);
 
   final int status;
+  final String body;
   Uri? lastUrl;
 
   @override
@@ -19,7 +21,13 @@ class _FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     lastUrl = options.uri;
-    return ResponseBody.fromString('', status);
+    return ResponseBody.fromString(
+      body,
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -27,22 +35,39 @@ class _FakeServer implements HttpClientAdapter {
 }
 
 void main() {
-  Future<(bool, Uri?)> check(int status) async {
-    final server = _FakeServer(status);
+  Future<(ApiError?, Uri?)> check(int status, [String body = '{}']) async {
+    final server = _FakeServer(status, body);
     final api = createApiClient()..httpClientAdapter = server;
     return (await checkServer(api), server.lastUrl);
   }
 
   test('asks the health address under /api', () async {
-    final (isUp, url) = await check(200);
+    final (problem, url) = await check(200);
 
-    expect(isUp, isTrue);
+    expect(problem, isNull);
     expect(url?.path, '/api/health');
   });
 
-  test('a server error means not reachable', () async {
-    final (isUp, _) = await check(500);
+  test("shows the server's own message", () async {
+    final (problem, _) = await check(401, '{"error": "Please log in"}');
 
-    expect(isUp, isFalse);
+    expect(problem?.message, 'Please log in');
+    expect(problem?.isLoggedOut, isTrue);
+  });
+
+  test('uses a general message when the server sends none', () async {
+    final (problem, _) = await check(502, '"Bad gateway"');
+
+    expect(problem?.message, 'Something went wrong');
+    expect(problem?.status, 502);
+  });
+
+  test('says when the server cannot be reached', () {
+    final request = RequestOptions(path: '/health');
+    ApiError from(DioExceptionType type) =>
+        ApiError.from(DioException(requestOptions: request, type: type));
+
+    expect(from(DioExceptionType.connectionError).isOffline, isTrue);
+    expect(from(DioExceptionType.receiveTimeout).message, contains('too long'));
   });
 }

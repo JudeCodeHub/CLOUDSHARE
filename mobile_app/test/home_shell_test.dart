@@ -8,7 +8,7 @@ void main() {
   testWidgets('each tab remembers its place', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [serverHealthProvider.overrideWith((ref) => true)],
+        overrides: [serverHealthProvider.overrideWith((ref) => null)],
         child: const CloudShareApp(),
       ),
     );

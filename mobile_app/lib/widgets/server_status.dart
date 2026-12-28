@@ -15,8 +15,8 @@ class ServerStatus extends ConsumerWidget {
     final text = health.when(
       skipLoadingOnRefresh: false,
       loading: () => 'Checking the server...',
-      data: (isUp) => isUp ? 'Server connected' : 'Server not reachable',
-      error: (_, _) => 'Server not reachable',
+      data: (problem) => problem?.message ?? 'Server connected',
+      error: (_, _) => 'Something went wrong',
     );
 
     return Column(

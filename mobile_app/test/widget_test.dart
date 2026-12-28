@@ -7,7 +7,7 @@ void main() {
   testWidgets('moves between screens and back', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [serverHealthProvider.overrideWith((ref) => true)],
+        overrides: [serverHealthProvider.overrideWith((ref) => null)],
         child: const CloudShareApp(),
       ),
     );
