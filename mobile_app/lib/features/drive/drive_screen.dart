@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../widgets/state_views.dart';
 import 'drive_contents.dart';
+import 'file_row.dart';
 
-// My Drive; plain rows until the file rows and folder cards are built
+// My Drive; folders are plain rows until the folder cards are built
 class DriveScreen extends ConsumerWidget {
   const DriveScreen({super.key});
 
@@ -43,11 +44,7 @@ class DriveScreen extends ConsumerWidget {
             title: Text(folder.name),
             onTap: () => context.push(Routes.folder),
           ),
-        for (final file in contents.files)
-          ListTile(
-            leading: const Icon(LucideIcons.file),
-            title: Text(file.name),
-          ),
+        for (final file in contents.files) FileRow(file: file),
       ],
     );
   }
