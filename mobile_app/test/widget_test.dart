@@ -1,5 +1,4 @@
 import 'package:cloudshare/app/app.dart';
-import 'package:cloudshare/core/server_health.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,10 +7,7 @@ void main() {
   testWidgets('moves between screens and back', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          serverHealthProvider.overrideWith((ref) => null),
-          currentUserProvider.overrideWith((ref) => null),
-        ],
+        overrides: [currentUserProvider.overrideWith((ref) => null)],
         child: const CloudShareApp(),
       ),
     );

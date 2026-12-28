@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/core/api_error.dart';
-import 'package:cloudshare/core/server_health.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,10 +38,15 @@ void main() {
   Future<(ApiError?, Uri?)> check(int status, [String body = '{}']) async {
     final server = _FakeServer(status, body);
     final api = createApiClient(CookieJar())..httpClientAdapter = server;
-    return (await checkServer(api), server.lastUrl);
+    try {
+      await api.get<void>('/health');
+      return (null, server.lastUrl);
+    } on DioException catch (error) {
+      return (ApiError.from(error), server.lastUrl);
+    }
   }
 
-  test('asks the health address under /api', () async {
+  test('sends requests under /api', () async {
     final (problem, url) = await check(200);
 
     expect(problem, isNull);

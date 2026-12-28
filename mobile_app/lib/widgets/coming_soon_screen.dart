@@ -10,13 +10,11 @@ class ComingSoonScreen extends StatelessWidget {
     super.key,
     required this.title,
     this.links = const [],
-    this.footer,
   });
 
   final String title;
   // Each one is a button label and the address it opens
   final List<(String, String)> links;
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +30,6 @@ class ComingSoonScreen extends StatelessWidget {
             const SizedBox(height: 12),
             AppButton(label: label, onPressed: () => context.push(path)),
           ],
-          if (footer != null) ...[const SizedBox(height: 24), footer!],
         ],
       ),
     );

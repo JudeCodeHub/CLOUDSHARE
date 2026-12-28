@@ -1,6 +1,5 @@
 import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/core/api_error.dart';
-import 'package:cloudshare/core/server_health.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +10,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          serverHealthProvider.overrideWith((ref) => null),
           currentUserProvider.overrideWith((ref) async {
             if (isAway) throw const ApiError("Can't reach the server.");
             return null;
