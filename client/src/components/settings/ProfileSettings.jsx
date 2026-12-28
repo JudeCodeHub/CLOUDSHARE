@@ -9,6 +9,7 @@ import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { PictureInput } from "../ui/PictureInput";
+import { Spinner } from "../ui/Spinner";
 import SettingsRow from "./SettingsRow";
 
 const ProfileSettings = () => {
@@ -19,6 +20,7 @@ const ProfileSettings = () => {
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const newName = name.trim();
+  const pictureLabel = user.avatar_url ? "Change picture" : "Add picture";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,20 +42,29 @@ const ProfileSettings = () => {
     <>
       <SettingsRow
         title="Picture"
-        description="A JPG, PNG or WebP up to 10 MB."
+        description="A JPG, PNG or WebP up to 2 MB."
       >
         <PictureInput inputRef={pictureInputRef} onSelect={uploadAvatar} />
-        <div className="flex items-center gap-4">
-          <Avatar user={user} className="size-12 text-lg" />
-          <Button
-            variant="secondary"
-            icon={CameraIcon}
-            isLoading={isSavingPicture}
-            onClick={() => pictureInputRef.current.click()}
+        {/* A camera shows on hover, and always on touch screens */}
+        <button
+          type="button"
+          aria-label={pictureLabel}
+          title={pictureLabel}
+          disabled={isSavingPicture}
+          onClick={() => pictureInputRef.current.click()}
+          className="group relative block rounded-full cursor-pointer"
+        >
+          <Avatar user={user} className="size-16 text-2xl" />
+          <span
+            className={`absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white transition-opacity ${isSavingPicture ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:bg-black/35"}`}
           >
-            {user.avatar_url ? "Change picture" : "Add picture"}
-          </Button>
-        </div>
+            {isSavingPicture ? (
+              <Spinner size="sm" className="text-white" />
+            ) : (
+              <CameraIcon className="size-5" />
+            )}
+          </span>
+        </button>
       </SettingsRow>
       <SettingsRow
         title="Name"

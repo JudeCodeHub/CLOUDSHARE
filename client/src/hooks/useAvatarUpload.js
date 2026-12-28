@@ -4,7 +4,7 @@ import api from "../config/api";
 import { useApp } from "../context/AppContext";
 import { showError } from "../context/showError";
 
-const MAX_MB = 10;
+const MAX_MB = 2;
 
 // Adds or changes the profile picture of the logged-in user
 export const useAvatarUpload = () => {
