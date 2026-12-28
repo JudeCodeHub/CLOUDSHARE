@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
 import { startTestServer } from "./helpers.js";
 
 let server;
 let profile;
+let googleKey;
 const pictureRequests = [];
 const realFetch = globalThis.fetch;
 
 before(async () => {
+  // Our own key pair stands in for Google's
+  googleKey = await generateKeyPair("RS256");
+  const publicKey = {
+    ...(await exportJWK(googleKey.publicKey)),
+    kid: "test-key",
+    alg: "RS256",
+  };
   const picture = await sharp({
     create: { width: 96, height: 96, channels: 3, background: "#27c45e" },
   })
@@ -16,6 +25,8 @@ before(async () => {
     .toBuffer();
   // Answers instead of Google
   globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith("https://www.googleapis.com/oauth2/v3/certs"))
+      return Response.json({ keys: [publicKey] });
     if (String(url).startsWith("https://lh3.googleusercontent.com")) {
       pictureRequests.push(url);
       return new Response(picture);
@@ -182,4 +193,61 @@ test("a picture from another address is ignored", async () => {
   );
   assert.equal(page, "/");
   assert.equal((await client.get("/api/auth/me")).data.user.avatar_url, null);
+});
+
+const signToken = (claims, { key = googleKey.privateKey, expires } = {}) =>
+  new SignJWT(claims)
+    .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+    .setIssuedAt()
+    .setExpirationTime(expires ?? "1h")
+    .sign(key);
+
+const mobileLogin = async (idToken) => {
+  const client = server.createClient();
+  const res = await client.post("/api/auth/google/mobile", {
+    id_token: idToken,
+  });
+  return { client, ...res };
+};
+
+test("the phone app logs in with a token that Google signed", async () => {
+  const token = await signToken(googleUser("app-1", "app@gmail.com"));
+  const { client, status, data } = await mobileLogin(token);
+  assert.equal(status, 200);
+  assert.equal(data.linked, false);
+  assert.equal(data.user.email, "app@gmail.com");
+  assert.equal(
+    (await client.get("/api/auth/me")).data.user.id,
+    data.user.id,
+  );
+});
+
+test("the phone app's tokens are refused if they can't be trusted", async () => {
+  const user = googleUser("app-bad", "appbad@gmail.com");
+  const stranger = await generateKeyPair("RS256");
+  const unsigned = [{ alg: "none" }, user]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".");
+  const tokens = [
+    await signToken(user, { key: stranger.privateKey }),
+    await signToken(user, { expires: "-1m" }),
+    await signToken({ ...user, aud: "another-app" }),
+    await signToken({ ...user, iss: "https://evil.example" }),
+    await signToken({ ...user, email_verified: false }),
+    `${unsigned}.`,
+    "not a token",
+  ];
+  for (const token of tokens) {
+    const { client, status } = await mobileLogin(token);
+    assert.equal(status, 400);
+    assert.equal((await client.get("/api/auth/me")).status, 401);
+  }
+});
+
+test("the phone app can't take over an address Google doesn't manage", async () => {
+  const old = await server.createUser();
+  const token = await signToken(googleUser("app-other", old.email));
+  const { status, data } = await mobileLogin(token);
+  assert.equal(status, 409);
+  assert.match(data.error, /password/);
 });

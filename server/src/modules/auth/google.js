@@ -1,9 +1,15 @@
 import { createHash } from "node:crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { env } from "../../config/env.js";
 
 // Must be the same address as in the Google Cloud Console
 const redirectUri = new URL("/api/auth/google/callback", env.CLIENT_URL).href;
+
+// Google's public keys; fetched when needed, then kept for a while
+const googleKeys = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/oauth2/v3/certs"),
+);
 
 const profileSchema = z.object({
   iss: z.enum(["https://accounts.google.com", "accounts.google.com"]),
@@ -50,4 +56,14 @@ export const fetchGoogleProfile = async (code, verifier) => {
   // The token comes straight from Google over HTTPS, so its signature needs no check
   const payload = Buffer.from(data.id_token.split(".")[1], "base64url");
   return profileSchema.parse(JSON.parse(payload));
+};
+
+// This token comes from a phone, so it is only trusted if Google signed it
+export const verifyIdToken = async (idToken) => {
+  const { payload } = await jwtVerify(idToken, googleKeys, {
+    algorithms: ["RS256"],
+    audience: env.GOOGLE_CLIENT_ID,
+    requiredClaims: ["exp"],
+  });
+  return profileSchema.parse(payload);
 };
