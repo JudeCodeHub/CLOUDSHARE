@@ -35,6 +35,7 @@ dist-ssr
 # Notes and plans
 /docs/
 /mobile_app/PLAN.md
+/mobile_app/design/
 
 # Reference code of other projects
 /AI-Brain/
