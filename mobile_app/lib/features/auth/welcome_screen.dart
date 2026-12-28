@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_logo.dart';
+import 'auth_page.dart';
 
 // The first screen for people who aren't logged in
 class WelcomeScreen extends StatelessWidget {
@@ -45,13 +46,13 @@ class WelcomeScreen extends StatelessWidget {
                     const Spacer(),
                     const SizedBox(height: 24),
                     AppButton(
-                      label: 'Create account',
+                      label: 'Get started',
                       onPressed: () => context.push(Routes.register),
                     ),
-                    const SizedBox(height: 12),
-                    AppButton(
-                      label: 'Log in',
-                      kind: AppButtonKind.secondary,
+                    const SizedBox(height: 8),
+                    AuthSwitchLink(
+                      question: 'Have an account?',
+                      action: 'Log in',
                       onPressed: () => context.push(Routes.login),
                     ),
                   ],

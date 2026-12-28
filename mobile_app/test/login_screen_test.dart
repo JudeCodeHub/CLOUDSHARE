@@ -106,7 +106,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create account'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     Future<void> submit() async {
@@ -181,7 +181,8 @@ void main() {
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Create account'), findsOneWidget);
+      // Not Welcome, because this phone has logged in before
+      expect(find.text('Welcome back'), findsOneWidget);
     });
   }
 
@@ -196,6 +197,6 @@ void main() {
     await tester.pumpAndSettle();
     await failure;
 
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 }

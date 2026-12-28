@@ -1,18 +1,28 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'core/cookie_store.dart';
+import 'core/first_visit.dart';
 
 Future<void> main() async {
   // Needed before asking Android for the app's folder
   WidgetsFlutterBinding.ensureInitialized();
-  final cookieJar = await openCookieJar();
+  // This folder is private to the app
+  final folder = (await getApplicationSupportDirectory()).path;
 
   // Holds the app's shared state
   runApp(
     ProviderScope(
-      overrides: [cookieJarProvider.overrideWithValue(cookieJar)],
+      overrides: [
+        cookieJarProvider.overrideWithValue(savedCookieJar(folder)),
+        hasLoggedInProvider.overrideWith(
+          () => HasLoggedIn(File('$folder/has_logged_in')),
+        ),
+      ],
       child: const CloudShareApp(),
     ),
   );
