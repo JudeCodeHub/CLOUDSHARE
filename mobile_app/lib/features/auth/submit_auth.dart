@@ -10,10 +10,14 @@ import 'current_user.dart';
 Future<ApiError?> submitAuth(
   WidgetRef ref,
   String path,
-  Map<String, String> data,
-) async {
+  Map<String, String> data, {
+  void Function(Map<String, dynamic> reply)? onReply,
+}) async {
   try {
-    await ref.read(apiClientProvider).post<void>(path, data: data);
+    final response = await ref
+        .read(apiClientProvider)
+        .post<Map<String, dynamic>>(path, data: data);
+    onReply?.call(response.data ?? const {});
     if (!ref.context.mounted) return null;
     // Lets the phone offer to save the password
     TextInput.finishAutofillContext();

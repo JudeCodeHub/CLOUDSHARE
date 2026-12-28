@@ -10,6 +10,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.kind = AppButtonKind.primary,
     this.icon,
+    this.leading,
     this.isLoading = false,
   });
 
@@ -17,6 +18,8 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final AppButtonKind kind;
   final IconData? icon;
+  // A picture before the label, when an icon can't show it
+  final Widget? leading;
   final bool isLoading;
 
   @override
@@ -67,6 +70,7 @@ class AppButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
       children: [
+        ?leading,
         if (icon != null) Icon(icon, size: 20),
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],

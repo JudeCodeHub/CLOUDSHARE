@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
@@ -40,6 +42,12 @@ class CurrentUser extends AsyncNotifier<User?> {
       // The server couldn't be told; forgetting the cookie still logs out here
     }
     await cookieJar.deleteAll();
+    // So the next Google login asks which account again
+    try {
+      await GoogleSignIn.instance.signOut();
+    } on Object catch (error) {
+      debugPrint('Google sign out: $error');
+    }
     state = const AsyncData(null);
   }
 }

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/core/cookie_store.dart';
+import 'package:cloudshare/features/auth/google_id_token.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,9 +35,14 @@ class _FakeServer implements HttpClientAdapter {
       }
     }
     if (options.path == '/auth/forgot-password') return _json(200, {});
+    if (options.path == '/features') {
+      return _json(200, {'google_client_id': 'web-client'});
+    }
+    if (options.path == '/auth/google/mobile') isLoggedIn = true;
     if (options.path == '/auth/register') isLoggedIn = true;
     if (!isLoggedIn) return _json(401, {'error': 'Please log in'});
     return _json(200, {
+      'linked': options.path == '/auth/google/mobile',
       'user': {
         'id': 'a1b2',
         'name': 'Sam',
@@ -149,6 +155,37 @@ void main() {
 
     expect(find.textContaining('Check your email.'), findsOneWidget);
   });
+
+  for (final token in ['google-token', null]) {
+    testWidgets('continues with Google, token: $token', (tester) async {
+      final api = createApiClient(CookieJar())
+        ..httpClientAdapter = _FakeServer();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(api),
+            // Stands in for Google's account picker
+            googleIdTokenProvider.overrideWithValue((_) async => token),
+          ],
+          child: const CloudShareApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log in'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Continue with Google'));
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      if (token == null) {
+        // Closing the picker changes nothing
+        expect(find.text('Welcome back'), findsOneWidget);
+      } else {
+        expect(find.text('My Drive'), findsOneWidget);
+        expect(find.textContaining('now uses Google'), findsOneWidget);
+      }
+    });
+  }
 
   Future<ProviderContainer> openLoggedIn(
     WidgetTester tester,

@@ -9,6 +9,7 @@ import '../../widgets/app_text_field.dart';
 import '../../widgets/overlays.dart';
 import 'auth_header.dart';
 import 'auth_page.dart';
+import 'google_button.dart';
 import 'submit_auth.dart';
 import 'validators.dart';
 
@@ -84,6 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 8),
         AppButton(label: 'Log in', onPressed: _logIn, isLoading: _isSending),
+        const GoogleButton(),
         const Spacer(),
         const SizedBox(height: 16),
         AuthSwitchLink(
