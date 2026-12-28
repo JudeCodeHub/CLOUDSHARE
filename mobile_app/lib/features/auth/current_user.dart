@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
+import '../../core/cookie_store.dart';
+import '../../core/session.dart';
 import 'user.dart';
 
 // Null when nobody is logged in
@@ -17,8 +19,30 @@ Future<User?> fetchCurrentUser(Dio api) async {
   }
 }
 
-final currentUserProvider = FutureProvider<User?>(
-  (ref) => fetchCurrentUser(ref.watch(apiClientProvider)),
+class CurrentUser extends AsyncNotifier<User?> {
+  @override
+  Future<User?> build() {
+    // Asks again when a request finds that the login is over
+    ref.watch(sessionEndedProvider);
+    return fetchCurrentUser(ref.watch(apiClientProvider));
+  }
+
+  // Works without a connection too
+  Future<void> logOut() async {
+    final api = ref.read(apiClientProvider);
+    final cookieJar = ref.read(cookieJarProvider);
+    try {
+      await api.post<void>('/auth/logout');
+    } on DioException {
+      // The server couldn't be told; forgetting the cookie still logs out here
+    }
+    await cookieJar.deleteAll();
+    state = const AsyncData(null);
+  }
+}
+
+final currentUserProvider = AsyncNotifierProvider<CurrentUser, User?>(
+  CurrentUser.new,
   // Show the problem at once instead of trying again in the background
   retry: (_, _) => null,
 );

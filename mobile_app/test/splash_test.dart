@@ -10,7 +10,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentUserProvider.overrideWith((ref) async {
+          currentUserProvider.overrideWithBuild((ref, _) async {
             if (isAway) throw const ApiError("Can't reach the server.");
             return null;
           }),
