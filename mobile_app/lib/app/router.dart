@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
+import '../widgets/server_status.dart';
 
 // Every screen's address
 abstract final class Routes {
@@ -23,10 +25,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     String title, {
     List<(String, String)> links = const [],
     List<RouteBase> routes = const [],
+    Widget? footer,
   }) {
     return GoRoute(
       path: path,
-      builder: (context, state) => ComingSoonScreen(title: title, links: links),
+      builder: (context, state) =>
+          ComingSoonScreen(title: title, links: links, footer: footer),
       routes: routes,
     );
   }
@@ -38,6 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       screen(
         Routes.welcome,
         'CloudShare',
+        footer: const ServerStatus(),
         links: [
           ('Log in', Routes.login),
           ('Create account', Routes.register),

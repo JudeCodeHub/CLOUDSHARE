@@ -1,11 +1,17 @@
 import 'package:cloudshare/app/app.dart';
+import 'package:cloudshare/core/server_health.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('each tab remembers its place', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: CloudShareApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [serverHealthProvider.overrideWith((ref) => true)],
+        child: const CloudShareApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     Future<void> tap(Finder finder) async {
