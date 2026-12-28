@@ -8,6 +8,7 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import StorageUsage from "./StorageUsage";
+import UpgradeCard from "./UpgradeCard";
 
 const NAV_ITEMS = [
   { label: "My Drive", path: "/", icon: HardDriveIcon },
@@ -78,7 +79,10 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
 
         <nav className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
           {NAV_ITEMS.map(renderItem)}
-          <div className="mt-auto">{renderItem(SETTINGS)}</div>
+          <div className="mt-auto">
+            <UpgradeCard onClick={close} />
+            {renderItem(SETTINGS)}
+          </div>
         </nav>
 
         <StorageUsage />
