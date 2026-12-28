@@ -24,13 +24,18 @@ class SplashScreen extends ConsumerWidget {
                 message: '${user.error}',
                 onRetry: () => ref.invalidate(currentUserProvider),
               )
-            : const Center(
+            : Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppLogo(width: 96),
-                    SizedBox(height: 32),
-                    CircularProgressIndicator(semanticsLabel: 'Loading'),
+                    const AppLogo(width: 96),
+                    const SizedBox(height: 16),
+                    Text(
+                      'CloudShare',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 32),
+                    const CircularProgressIndicator(semanticsLabel: 'Loading'),
                   ],
                 ),
               ),
