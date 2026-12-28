@@ -27,6 +27,9 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   // For the "Ask AI" assistant
   GROQ_API_KEY: z.string().optional(),
+  // For paid plans. Without the webhook secret, plans update when you return.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
@@ -53,4 +56,5 @@ export const features = {
   password_reset: !isProduction || !!env.RESEND_API_KEY,
   google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   assistant: !!env.GROQ_API_KEY,
+  billing: !!env.STRIPE_SECRET_KEY,
 };
