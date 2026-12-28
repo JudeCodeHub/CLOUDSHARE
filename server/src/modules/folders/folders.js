@@ -106,7 +106,12 @@ export const listFolders = async (
   { parentId, search = "", orderBy, limit = null, offset = 0 },
 ) => {
   const { rows } = await query(
-    `SELECT ${FOLDER_COLUMNS} FROM folders
+    `SELECT ${FOLDER_COLUMNS},
+       (SELECT count(*) FROM folders c
+        WHERE c.parent_id = folders.id AND c.trashed_at IS NULL) +
+       (SELECT count(*) FROM files
+        WHERE folder_id = folders.id AND trashed_at IS NULL) AS item_count
+     FROM folders
      WHERE owner_id = $1 AND trashed_at IS NULL
        AND ($2 OR parent_id IS NOT DISTINCT FROM $3)
        AND strpos(lower(name), lower($4)) > 0

@@ -131,6 +131,22 @@ test("folders: choose and change the icon and color", async () => {
   }
 });
 
+test("folders: the list says how many items are inside", async () => {
+  const user = await server.createUser();
+  const work = await user.createFolder("Work");
+  await user.createFolder("Old", work.id);
+  const count = async () =>
+    (await user.get("/api/folders?parent_id=null")).data.folders[0].item_count;
+  assert.equal(await count(), 1);
+
+  const { data } = await user.get(`/api/folders?parent_id=${work.id}`);
+  await user.post("/api/items/trash", {
+    folder_ids: [data.folders[0].id],
+    file_ids: [],
+  });
+  assert.equal(await count(), 0);
+});
+
 test("folders: create, open, rename, move and search", async () => {
   const user = await server.createUser();
   const a = await user.createFolder("Alpha");
