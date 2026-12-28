@@ -1,16 +1,57 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/app_button.dart';
 import '../../widgets/app_logo.dart';
 
-// Empty for now; files and folders come in phase 5
-class DriveScreen extends StatelessWidget {
+// Shows the new widgets until navigation arrives in step 28
+class DriveScreen extends StatefulWidget {
   const DriveScreen({super.key});
+
+  @override
+  State<DriveScreen> createState() => _DriveScreenState();
+}
+
+class _DriveScreenState extends State<DriveScreen> {
+  bool _isLoading = false;
+
+  Future<void> _pretendToLoad() async {
+    setState(() => _isLoading = true);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (mounted) setState(() => _isLoading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('CloudShare')),
-      body: const Center(child: AppLogo(width: 120)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Center(child: AppLogo(width: 120)),
+          const SizedBox(height: 32),
+          AppButton(
+            label: 'Tap to see loading',
+            isLoading: _isLoading,
+            onPressed: _pretendToLoad,
+          ),
+          const SizedBox(height: 12),
+          AppButton(
+            label: 'Secondary',
+            kind: AppButtonKind.secondary,
+            icon: Icons.login,
+            onPressed: () {},
+          ),
+          const SizedBox(height: 12),
+          AppButton(label: 'Soft', kind: AppButtonKind.soft, onPressed: () {}),
+          const SizedBox(height: 12),
+          AppButton(
+            label: 'Danger',
+            kind: AppButtonKind.danger,
+            icon: Icons.delete_outline,
+            onPressed: () {},
+          ),
+        ],
+      ),
     );
   }
 }
