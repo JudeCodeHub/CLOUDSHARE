@@ -2,7 +2,7 @@ import { CheckIcon } from "lucide-react";
 import { describeLimits } from "../../assets/plans";
 import { Button } from "../ui/Button";
 
-const PlanCard = ({ plan, period, isCurrent }) => (
+const PlanCard = ({ plan, period, isCurrent, action, isBusy }) => (
   <li
     className={`flex flex-col p-6 rounded-2xl border ${isCurrent ? "border-green-500 bg-green-50" : "border-slate-200"}`}
   >
@@ -34,8 +34,14 @@ const PlanCard = ({ plan, period, isCurrent }) => (
         </li>
       ))}
     </ul>
-    <Button variant="secondary" disabled className="mt-auto w-full">
-      {isCurrent ? "Current plan" : "Coming soon"}
+    <Button
+      variant={action.variant ?? "secondary"}
+      disabled={!action.onClick}
+      isLoading={isBusy}
+      onClick={action.onClick}
+      className="mt-auto w-full"
+    >
+      {action.label}
     </Button>
   </li>
 );
