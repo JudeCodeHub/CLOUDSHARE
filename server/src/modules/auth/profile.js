@@ -10,7 +10,9 @@ export const personName = z
 
 export const getProfile = async (userId) => {
   const { rows } = await query(
-    `SELECT id, name, email, plan, storage_limit, created_at, avatar_key,
+    `SELECT id, name, email, plan, plan_period, plan_renews_at, plan_cancels,
+       storage_limit, created_at, avatar_key,
+       stripe_customer_id IS NOT NULL AS has_billing,
        password_hash IS NOT NULL AS has_password,
        google_id IS NOT NULL AS has_google,
        (SELECT coalesce(sum(size), 0)::bigint FROM files

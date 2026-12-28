@@ -26,6 +26,8 @@ Object.assign(process.env, {
   GOOGLE_CLIENT_ID: "test-client",
   GOOGLE_CLIENT_SECRET: "test-secret",
   GROQ_API_KEY: "test-key",
+  STRIPE_SECRET_KEY: "sk_test_fake",
+  STRIPE_WEBHOOK_SECRET: "whsec_test",
   // Lets each test user have its own address, and so its own rate limit
   TRUST_PROXY: "1",
 });

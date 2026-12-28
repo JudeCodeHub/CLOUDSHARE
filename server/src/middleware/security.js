@@ -65,6 +65,13 @@ export const assistantLimiter = limiter({
   message: { error: "You asked a lot of questions. Please try again later." },
 });
 
+// Each request calls Stripe
+export const billingLimiter = limiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => req.userId,
+});
+
 // Slows down guessing the password of a share link
 export const unlockLimiter = limiter({
   windowMs: 15 * 60 * 1000,
