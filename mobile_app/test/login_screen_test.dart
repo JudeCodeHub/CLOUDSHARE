@@ -25,6 +25,7 @@ class _FakeServer implements HttpClientAdapter {
         return _json(401, {'error': 'Incorrect email or password'});
       }
     }
+    if (options.path == '/auth/forgot-password') return _json(200, {});
     if (options.path == '/auth/register') isLoggedIn = true;
     if (!isLoggedIn) return _json(401, {'error': 'Please log in'});
     return _json(200, {
@@ -118,5 +119,26 @@ void main() {
     await tester.enterText(fields.at(2), 'long enough');
     await submit();
     expect(find.text('My Drive'), findsOneWidget);
+  });
+
+  testWidgets('asks for a reset link', (tester) async {
+    final api = createApiClient(CookieJar())..httpClientAdapter = _FakeServer();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(api)],
+        child: const CloudShareApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), 'sam@example.com');
+    await tester.tap(find.text('Send link'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Check your email.'), findsOneWidget);
   });
 }
