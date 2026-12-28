@@ -12,6 +12,7 @@ import { googleRouter } from "./modules/auth/googleRoutes.js";
 import { resetRouter } from "./modules/auth/resetRoutes.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { requireAuth } from "./modules/auth/sessions.js";
+import { billingRouter, stripeWebhook } from "./modules/billing/routes.js";
 import { filesRouter } from "./modules/files/routes.js";
 import { uploadRouter } from "./modules/files/upload.js";
 import { foldersRouter } from "./modules/folders/routes.js";
@@ -25,7 +26,10 @@ import { trashRouter } from "./modules/trash/routes.js";
 export const app = express();
 
 app.set("trust proxy", env.TRUST_PROXY);
-app.use(securityHeaders, allowClient, express.json(), cookieParser());
+app.use(securityHeaders, allowClient);
+// Before express.json, which would change the signed body
+app.post("/api/billing/webhook", stripeWebhook);
+app.use(express.json(), cookieParser());
 // Responses are private to the user, so nothing may cache them
 app.use("/api", (_req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -54,6 +58,7 @@ app.use("/api/folders", foldersRouter);
 app.use("/api/files", uploadRouter, filesRouter);
 app.use("/api/items", itemsRouter);
 app.use("/api/assistant", assistantRouter);
+app.use("/api/billing", billingRouter);
 app.use("/api/shares", sharesRouter);
 app.use("/api/requests", requestsRouter);
 app.use("/api", trashRouter);

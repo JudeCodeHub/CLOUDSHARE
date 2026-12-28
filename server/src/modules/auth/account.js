@@ -1,6 +1,7 @@
 import { query, withUserLock } from "../../db/pool.js";
 import { purgeInBackground } from "../../jobs/cleanup.js";
 import { HttpError } from "../../lib/errors.js";
+import { deleteCustomer } from "../billing/billing.js";
 import { REQUEST_STATUS } from "../requests/requests.js";
 import { verifyPassword } from "./passwords.js";
 
@@ -63,10 +64,12 @@ const checkOwner = async (user, { password, email }) => {
 export const deleteAccount = async (userId, confirmation) => {
   await withUserLock(userId, async (db) => {
     const { rows } = await db.query(
-      "SELECT email, password_hash, avatar_key FROM users WHERE id = $1",
+      `SELECT email, password_hash, avatar_key, stripe_customer_id
+       FROM users WHERE id = $1`,
       [userId],
     );
     await checkOwner(rows[0], confirmation);
+    await deleteCustomer(rows[0].stripe_customer_id);
     await db.query(
       `INSERT INTO deleted_objects (s3_key)
        SELECT $1::text WHERE $1::text IS NOT NULL ON CONFLICT DO NOTHING`,
