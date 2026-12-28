@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/cookie_store.dart';
+import '../../core/first_visit.dart';
 import '../../core/session.dart';
 import 'user.dart';
 
@@ -21,10 +22,12 @@ Future<User?> fetchCurrentUser(Dio api) async {
 
 class CurrentUser extends AsyncNotifier<User?> {
   @override
-  Future<User?> build() {
+  Future<User?> build() async {
     // Asks again when a request finds that the login is over
     ref.watch(sessionEndedProvider);
-    return fetchCurrentUser(ref.watch(apiClientProvider));
+    final user = await fetchCurrentUser(ref.watch(apiClientProvider));
+    if (user != null) ref.read(hasLoggedInProvider.notifier).remember();
+    return user;
   }
 
   // Works without a connection too

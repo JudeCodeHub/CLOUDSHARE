@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/first_visit.dart';
 import '../features/auth/current_user.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -49,8 +50,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: loginChanged,
-    redirect: (context, state) =>
-        redirectFor(ref.read(currentUserProvider), state.uri.path),
+    redirect: (context, state) => redirectFor(
+      ref.read(currentUserProvider),
+      state.uri.path,
+      hasLoggedIn: ref.read(hasLoggedInProvider),
+    ),
     routes: [
       GoRoute(
         path: Routes.splash,
