@@ -226,3 +226,32 @@
     r: 15;
   }
 }
+
+/* Green letters with a light passing over them */
+.plan-shine {
+  color: transparent;
+  background: linear-gradient(
+      100deg,
+      var(--color-green-500) 40%,
+      #bbf7d0 50%,
+      var(--color-green-500) 60%
+    )
+    0 0 / 300% 100%;
+  background-clip: text;
+  filter: drop-shadow(0 0 4px rgb(39 196 94 / 45%));
+}
+
+@keyframes planShine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plan-shine {
+    animation: planShine 2.5s linear infinite;
+  }
+}

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
+import PlanBadge from "./PlanBadge";
 import StorageUsage from "./StorageUsage";
 import UpgradeCard from "./UpgradeCard";
 
@@ -37,7 +38,7 @@ const NavItem = ({ label, path, icon: Icon, isActive, onClick }) => (
 );
 
 const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
-  const { setSearchQuery } = useApp();
+  const { user, setSearchQuery } = useApp();
   const { pathname } = useLocation();
   const close = () => setIsMobileOpen(false);
 
@@ -67,10 +68,13 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       >
         <div className="h-16 shrink-0 flex items-center gap-3 px-6 border-b border-slate-200">
           <img src="/logo.svg" alt="Logo" className="size-9" />
-          <div>
-            <h1 className="text-lg leading-tight font-medium uppercase text-slate-800">
-              CloudShare
-            </h1>
+          <div className="min-w-0">
+            <div className="flex items-start gap-1.5">
+              <h1 className="text-base leading-tight font-medium uppercase text-slate-800">
+                CloudShare
+              </h1>
+              <PlanBadge user={user} />
+            </div>
             <p className="text-[11px] leading-tight text-slate-500 tracking-wider font-medium uppercase">
               Cloud Storage
             </p>
@@ -79,9 +83,9 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
 
         <nav className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
           {NAV_ITEMS.map(renderItem)}
+          {renderItem(SETTINGS)}
           <div className="mt-auto">
             <UpgradeCard onClick={close} />
-            {renderItem(SETTINGS)}
           </div>
         </nav>
 
