@@ -1,0 +1,31 @@
+// A folder, as the server sends it
+class DriveFolder {
+  const DriveFolder({
+    required this.id,
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.createdAt,
+    this.parentId,
+  });
+
+  factory DriveFolder.fromJson(Map<String, dynamic> json) {
+    return DriveFolder(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      icon: json['icon'] as String,
+      color: json['color'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      parentId: json['parent_id'] as String?,
+    );
+  }
+
+  final String id;
+  final String name;
+  // The names the website uses, such as "Briefcase" and "amber"
+  final String icon;
+  final String color;
+  final DateTime createdAt;
+  // Null in My Drive
+  final String? parentId;
+}
