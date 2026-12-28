@@ -50,7 +50,7 @@ test("only real pictures from logged-in people are accepted", async () => {
   assert.equal((await uploadAvatar(user, "not a picture")).status, 400);
   assert.equal((await uploadAvatar(user, "<svg/>")).status, 400);
   assert.equal((await uploadAvatar(user)).status, 400);
-  const tooBig = Buffer.alloc(10 * 1024 * 1024 + 1);
+  const tooBig = Buffer.alloc(2 * 1024 * 1024 + 1);
   assert.equal((await uploadAvatar(user, tooBig)).status, 413);
   assert.equal((await user.get("/api/auth/me")).data.user.avatar_url, null);
 

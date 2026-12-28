@@ -6,9 +6,10 @@ import { lookupKey, productId, stripe, PAID_PLANS } from "./stripe.js";
 
 // past_due keeps the plan while Stripe tries the card again
 const PAYING = ["active", "trialing", "past_due"];
-const PLAN_PAGE = "/settings/plan";
+export const getReturnUrl = (query = "") =>
+  `${env.CLIENT_URL}/settings/plan${query}`;
 
-const getCustomerId = async (userId) => {
+export const getCustomerId = async (userId) => {
   const { rows } = await query(
     "SELECT stripe_customer_id FROM users WHERE id = $1",
     [userId],
@@ -16,12 +17,12 @@ const getCustomerId = async (userId) => {
   return rows[0]?.stripe_customer_id;
 };
 
-const findSubscription = async (customer) => {
+export const findSubscription = async (customer) => {
   const { data } = await stripe.subscriptions.list({ customer, limit: 100 });
   return data.find((subscription) => PAYING.includes(subscription.status));
 };
 
-const planOf = (subscription) => {
+export const planOf = (subscription) => {
   const [item] = subscription.items.data;
   const plan = Object.keys(PAID_PLANS).find(
     (id) => productId(id) === item.price.product,
@@ -91,7 +92,7 @@ const ensureCustomer = async (userId) => {
   return customer.id;
 };
 
-const getPrice = async (plan, period) => {
+export const getPrice = async (plan, period) => {
   const { data } = await stripe.prices.list({
     lookup_keys: [lookupKey(plan, period)],
     active: true,
@@ -119,53 +120,13 @@ export const startCheckout = async (userId, { plan, period }) => {
   );
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
+    // A plain card is saved, so the app can show which one pays
+    wallet_options: { link: { display: "never" } },
     customer,
     line_items: [{ price: await getPrice(plan, period), quantity: 1 }],
-    success_url: `${env.CLIENT_URL}${PLAN_PAGE}?checkout=done`,
-    cancel_url: `${env.CLIENT_URL}${PLAN_PAGE}`,
+    success_url: getReturnUrl("?checkout=done"),
+    cancel_url: getReturnUrl(),
   });
-  return session.url;
-};
-
-const findPortalConfiguration = async () => {
-  const { data } = await stripe.billingPortal.configurations.list({
-    limit: 100,
-    active: true,
-  });
-  const found = data.find((item) => item.metadata?.app === "cloudshare");
-  if (!found) throw new HttpError(503, "Payments are not set up yet");
-  return found.id;
-};
-
-// Stripe's page for cards, invoices and cancelling; with a plan, for switching
-export const openPortal = async (userId, { plan, period }) => {
-  const customer = await getCustomerId(userId);
-  if (!customer) throw new HttpError(400, "You have nothing to manage yet");
-  const returnUrl = `${env.CLIENT_URL}${PLAN_PAGE}`;
-  const options = {
-    customer,
-    configuration: await findPortalConfiguration(),
-    return_url: returnUrl,
-  };
-  const subscription = plan && (await findSubscription(customer));
-  // A cancelled plan has to be resumed first, on the portal's main page
-  if (subscription && !planOf(subscription)?.cancels) {
-    const [item] = subscription.items.data;
-    options.flow_data = {
-      type: "subscription_update_confirm",
-      subscription_update_confirm: {
-        subscription: subscription.id,
-        items: [
-          { id: item.id, price: await getPrice(plan, period), quantity: 1 },
-        ],
-      },
-      after_completion: {
-        type: "redirect",
-        redirect: { return_url: returnUrl },
-      },
-    };
-  }
-  const session = await stripe.billingPortal.sessions.create(options);
   return session.url;
 };
 
