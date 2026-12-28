@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/core/api_error.dart';
 import 'package:cloudshare/core/server_health.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,7 +38,7 @@ class _FakeServer implements HttpClientAdapter {
 void main() {
   Future<(ApiError?, Uri?)> check(int status, [String body = '{}']) async {
     final server = _FakeServer(status, body);
-    final api = createApiClient()..httpClientAdapter = server;
+    final api = createApiClient(CookieJar())..httpClientAdapter = server;
     return (await checkServer(api), server.lastUrl);
   }
 
