@@ -1,11 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
 import { env, features, isProduction } from "../../config/env.js";
 import { withTransaction } from "../../db/pool.js";
 import { HttpError } from "../../lib/errors.js";
 import { googleLimiter } from "../../middleware/security.js";
+import { validate } from "../../middleware/validate.js";
 import { addGoogleAvatar } from "./avatars.js";
-import { fetchGoogleProfile, getLoginUrl } from "./google.js";
+import { fetchGoogleProfile, getLoginUrl, verifyIdToken } from "./google.js";
+import { getProfile } from "./profile.js";
 import { startSession } from "./sessions.js";
 
 const COOKIE_NAME = "cloudshare_google";
@@ -63,6 +66,19 @@ const findOrCreateUser = (profile) =>
     return { id, isLinked: true };
   });
 
+const mobileBody = z.object({
+  id_token: z.string("Google login failed").max(4096, "Google login failed"),
+});
+
+// Never 401 here: to the apps that means that a session has ended
+const refusals = {
+  use_password: [
+    409,
+    "An account with this email already exists. Log in with your password.",
+  ],
+  failed: [400, "Google login failed"],
+};
+
 export const googleRouter = Router();
 
 googleRouter.get("/google", (req, res) => {
@@ -116,3 +132,28 @@ googleRouter.get("/google/callback", googleLimiter, async (req, res) => {
     res.redirect(loginPage("failed"));
   }
 });
+
+// The phone app signs in with Google itself and sends the ID token
+googleRouter.post(
+  "/google/mobile",
+  googleLimiter,
+  validate({ body: mobileBody }),
+  async (req, res) => {
+    if (!features.google_login) {
+      throw new HttpError(503, "Google login is not available");
+    }
+    let profile;
+    try {
+      profile = await verifyIdToken(req.valid.body.id_token);
+    } catch (err) {
+      console.error("Google login failed:", err.message);
+      throw new HttpError(...refusals.failed);
+    }
+    const user = await findOrCreateUser(profile);
+    if (user.problem) throw new HttpError(...refusals[user.problem]);
+    await addGoogleAvatar(user.id, profile.picture);
+    await startSession(req, res, user.id);
+    // Linked means that the old password was removed
+    res.json({ user: await getProfile(user.id), linked: !!user.isLinked });
+  },
+);
