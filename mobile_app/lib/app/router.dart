@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/current_user.dart';
+import '../features/auth/login_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../widgets/coming_soon_screen.dart';
@@ -56,10 +57,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.welcome,
         builder: (context, state) => const WelcomeScreen(),
       ),
-      screen(
-        Routes.login,
-        'Log in',
-        links: [('Forgot password', Routes.forgotPassword)],
+      GoRoute(
+        path: Routes.login,
+        builder: (context, state) => const LoginScreen(),
       ),
       screen(Routes.register, 'Create account'),
       screen(Routes.forgotPassword, 'Forgot password'),
