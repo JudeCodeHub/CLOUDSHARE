@@ -8,6 +8,8 @@ const PERIOD_END = 1_900_000_000;
 
 let server;
 let subscriptions = [];
+let declined = false;
+let cardOwner;
 const calls = [];
 const realFetch = globalThis.fetch;
 
@@ -24,6 +26,54 @@ before(async () => {
       return Response.json({ id: `cus_${calls.length}` });
     }
     if (call === "GET /v1/subscriptions") return list(subscriptions);
+    if (call === "POST /v1/subscriptions/sub_1") {
+      const body = new URLSearchParams(options.body);
+      if (declined) {
+        return Response.json(
+          { error: { type: "card_error", message: "Card declined." } },
+          { status: 402 },
+        );
+      }
+      const [item] = subscriptions[0].items.data;
+      if (body.has("cancel_at_period_end")) {
+        subscriptions[0].cancel_at_period_end =
+          body.get("cancel_at_period_end") === "true";
+      }
+      if (body.has("items[0][price]")) item.price.product = "cloudshare_pro";
+      return Response.json(subscriptions[0]);
+    }
+    if (call === "GET /v1/invoices") {
+      return list([
+        {
+          id: "in_1",
+          created: PERIOD_END,
+          total: 500,
+          status: "paid",
+          hosted_invoice_url: "https://invoice.stripe.test/1",
+          invoice_pdf: "https://invoice.stripe.test/1.pdf",
+        },
+        { id: "in_2", created: PERIOD_END, total: 0, status: "draft" },
+      ]);
+    }
+    if (call === "POST /v1/invoices/create_preview") {
+      return Response.json({ total: 700 });
+    }
+    if (call === "POST /v1/setup_intents") {
+      return Response.json({ client_secret: "seti_secret" });
+    }
+    if (call.startsWith("GET /v1/setup_intents/")) {
+      return Response.json({
+        status: "succeeded",
+        customer: cardOwner,
+        payment_method: "pm_new",
+      });
+    }
+    if (/^POST \/v1\/customers\/cus_/.test(call)) {
+      return Response.json({});
+    }
+    if (call.startsWith("GET /v1/customers/")) {
+      return Response.json({ invoice_settings: {} });
+    }
     if (call === "GET /v1/prices") return list([{ id: "price_1" }]);
     if (call === "GET /v1/checkout/sessions") return list([{ id: "cs_old" }]);
     if (call === "POST /v1/checkout/sessions/cs_old/expire") {
@@ -137,4 +187,58 @@ test("deleting an account also ends its Stripe customer", async () => {
   });
   assert.equal(status, 200);
   assert.ok(calls.some((call) => call.startsWith("DELETE /v1/customers/")));
+});
+
+test("the plan can be cancelled and switched in the app", async () => {
+  subscriptions = [];
+  const user = await server.createUser();
+  const post = (path, body) => user.post(`/api/billing/${path}`, body);
+  const empty = (await user.get("/api/billing")).data;
+  assert.deepEqual(empty, { subscription: null, card: null, invoices: [] });
+  await checkout(user);
+  assert.equal((await post("cancel")).status, 400);
+
+  const standard = subscription();
+  standard.items.data[0].price.product = "cloudshare_standard";
+  subscriptions = [standard];
+  const { data } = await user.get("/api/billing");
+  assert.equal(data.subscription.plan, "standard");
+  assert.equal(data.invoices.length, 1);
+
+  assert.equal((await post("cancel")).data.user.plan_cancels, true);
+
+  const choice = { plan: "pro", period: "yearly" };
+  const preview = (await post("preview", choice)).data;
+  assert.equal(preview.amount, 700);
+  const change = () =>
+    post("change", { ...choice, proration_date: preview.proration_date });
+  declined = true;
+  const refused = await change();
+  assert.equal(refused.status, 402);
+  assert.match(refused.data.error, /Card declined/);
+  declined = false;
+  const changed = (await change()).data.user;
+  assert.equal(changed.plan, "pro");
+  // Switching also keeps a cancelled plan running
+  assert.equal(changed.plan_cancels, false);
+});
+
+test("only a card saved for this account can be used", async () => {
+  subscriptions = [];
+  const user = await server.createUser();
+  await checkout(user);
+  subscriptions = [subscription()];
+  const started = await user.post("/api/billing/card");
+  assert.equal(started.data.client_secret, "seti_secret");
+  const apply = () =>
+    user.post("/api/billing/card/apply", { setup_intent: "seti_1" });
+
+  cardOwner = "cus_someone_else";
+  assert.equal((await apply()).status, 400);
+  const { rows } = await server.pool.query(
+    "SELECT stripe_customer_id FROM users WHERE id = $1",
+    [user.id],
+  );
+  cardOwner = rows[0].stripe_customer_id;
+  assert.equal((await apply()).status, 200);
 });

@@ -29,6 +29,8 @@ const schema = z.object({
   GROQ_API_KEY: z.string().optional(),
   // For paid plans. Without the webhook secret, plans update when you return.
   STRIPE_SECRET_KEY: z.string().optional(),
+  // Public: the browser needs it for the card fields
+  STRIPE_PUBLISHABLE_KEY: z.string().startsWith("pk_").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
@@ -57,4 +59,5 @@ export const features = {
   google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   assistant: !!env.GROQ_API_KEY,
   billing: !!env.STRIPE_SECRET_KEY,
+  stripe_publishable_key: env.STRIPE_PUBLISHABLE_KEY ?? null,
 };

@@ -5,12 +5,15 @@ import { HttpError, notFound } from "../../lib/errors.js";
 import { billingLimiter } from "../../middleware/security.js";
 import { validate } from "../../middleware/validate.js";
 import { getProfile } from "../auth/profile.js";
+import { startCheckout, syncCustomer, syncPlan } from "./billing.js";
 import {
-  openPortal,
-  startCheckout,
-  syncCustomer,
-  syncPlan,
-} from "./billing.js";
+  applyNewCard,
+  cancelPlan,
+  changePlan,
+  getBilling,
+  previewChange,
+  startCardChange,
+} from "./manage.js";
 import { stripe } from "./stripe.js";
 
 const plan = z.enum(["standard", "pro"], "Choose a plan");
@@ -31,18 +34,52 @@ billingRouter.post(
   },
 );
 
+billingRouter.get("/", async (req, res) => {
+  res.json(await getBilling(req.userId));
+});
+
+billingRouter.post("/card", async (req, res) => {
+  res.json({ client_secret: await startCardChange(req.userId) });
+});
+
 billingRouter.post(
-  "/portal",
-  validate({
-    body: z.object({
-      plan: plan.optional(),
-      period: period.default("monthly"),
-    }),
-  }),
+  "/card/apply",
+  validate({ body: z.object({ setup_intent: z.string().min(1).max(200) }) }),
   async (req, res) => {
-    res.json({ url: await openPortal(req.userId, req.valid.body) });
+    await applyNewCard(req.userId, req.valid.body.setup_intent);
+    res.json({ message: "Your card was changed" });
   },
 );
+
+billingRouter.post(
+  "/preview",
+  validate({ body: z.object({ plan, period }) }),
+  async (req, res) => {
+    res.json(await previewChange(req.userId, req.valid.body));
+  },
+);
+
+// Answers with the profile, which has the new plan
+const sendProfile = async (req, res) => {
+  res.json({ user: await getProfile(req.userId) });
+};
+
+billingRouter.post(
+  "/change",
+  validate({
+    body: z.object({ plan, period, proration_date: z.number().int() }),
+  }),
+  async (req, res) => {
+    const { proration_date: prorationDate, ...choice } = req.valid.body;
+    await changePlan(req.userId, { ...choice, prorationDate });
+    await sendProfile(req, res);
+  },
+);
+
+billingRouter.post("/cancel", async (req, res) => {
+  await cancelPlan(req.userId);
+  await sendProfile(req, res);
+});
 
 billingRouter.post("/sync", async (req, res) => {
   await syncPlan(req.userId);

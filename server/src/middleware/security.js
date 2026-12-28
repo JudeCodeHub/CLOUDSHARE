@@ -12,7 +12,14 @@ export const securityHeaders = helmet({
       // File previews load straight from storage
       "img-src": [...fromStorage, "data:"],
       "media-src": fromStorage,
-      "frame-src": fromStorage,
+      // Stripe's card fields
+      "script-src": ["'self'", "https://js.stripe.com"],
+      "connect-src": ["'self'", "https://api.stripe.com"],
+      "frame-src": [
+        ...fromStorage,
+        "https://js.stripe.com",
+        "https://hooks.stripe.com",
+      ],
       // Would break local storage, which has no HTTPS
       "upgrade-insecure-requests": null,
     },

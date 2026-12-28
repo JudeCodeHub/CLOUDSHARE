@@ -6,7 +6,7 @@ import { removeAvatar, uploadAvatar } from "./avatars.js";
 import { getProfile } from "./profile.js";
 import { requireAuth } from "./sessions.js";
 
-const MAX_MB = 10;
+const MAX_MB = 2;
 
 const parse = multer({
   storage: multer.memoryStorage(),
