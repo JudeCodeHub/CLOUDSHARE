@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/drive/drive_screen.dart';
+import 'theme.dart';
 
 // The root of the app
 class CloudShareApp extends StatelessWidget {
@@ -10,7 +11,7 @@ class CloudShareApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'CloudShare',
-      theme: ThemeData(fontFamily: 'Urbanist'),
+      theme: lightTheme(),
       home: const DriveScreen(),
     );
   }
