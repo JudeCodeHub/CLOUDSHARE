@@ -35,6 +35,12 @@ class _FakeServer implements HttpClientAdapter {
       }
     }
     if (options.path == '/auth/forgot-password') return _json(200, {});
+    if (isLoggedIn && options.path == '/folders') {
+      return _json(200, {'folders': <Object>[]});
+    }
+    if (isLoggedIn && options.path == '/files') {
+      return _json(200, {'files': <Object>[]});
+    }
     if (options.path == '/features') {
       return _json(200, {'google_client_id': 'web-client'});
     }

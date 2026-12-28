@@ -9,6 +9,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
+import '../features/drive/drive_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
@@ -29,16 +30,10 @@ abstract final class Routes {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  GoRoute screen(
-    String path,
-    String title, {
-    List<(String, String)> links = const [],
-    List<RouteBase> routes = const [],
-  }) {
+  GoRoute screen(String path, String title) {
     return GoRoute(
       path: path,
-      builder: (context, state) => ComingSoonScreen(title: title, links: links),
-      routes: routes,
+      builder: (context, state) => ComingSoonScreen(title: title),
     );
   }
 
@@ -82,10 +77,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              screen(
-                Routes.drive,
-                'My Drive',
-                links: [('Open a folder', Routes.folder)],
+              GoRoute(
+                path: Routes.drive,
+                builder: (context, state) => const DriveScreen(),
                 routes: [screen('folder', 'A folder')],
               ),
             ],

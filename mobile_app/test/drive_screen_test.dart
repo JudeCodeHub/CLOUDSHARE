@@ -1,0 +1,100 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cloudshare/app/theme.dart';
+import 'package:cloudshare/core/api_client.dart';
+import 'package:cloudshare/features/auth/current_user.dart';
+import 'package:cloudshare/features/drive/drive_screen.dart';
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeServer implements HttpClientAdapter {
+  bool isBroken = false;
+  bool isEmpty = false;
+  final asked = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    asked.add('${options.path}?${options.uri.query}');
+    final folder = {
+      'id': 'f1',
+      'name': 'University',
+      'icon': 'Folder',
+      'color': 'blue',
+      'created_at': '2026-12-01T10:00:00.000Z',
+    };
+    final file = {
+      'id': 'a1',
+      'name': 'notes.pdf',
+      'mime_type': 'application/pdf',
+      'size': 10,
+      'created_at': '2026-12-01T10:00:00.000Z',
+    };
+    return ResponseBody.fromString(
+      jsonEncode(
+        isBroken
+            ? {'error': 'Something went wrong'}
+            : {
+                'folders': [if (!isEmpty) folder],
+                'files': [if (!isEmpty) file],
+              },
+      ),
+      isBroken ? 500 : 200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<void> _open(WidgetTester tester, _FakeServer server) async {
+  final api = createApiClient(CookieJar())..httpClientAdapter = server;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        currentUserProvider.overrideWithBuild((ref, _) => null),
+      ],
+      child: MaterialApp(theme: lightTheme(), home: const DriveScreen()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('shows the folders and files of My Drive', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    expect(find.text('University'), findsOneWidget);
+    expect(find.text('notes.pdf'), findsOneWidget);
+    expect(server.asked, ['/folders?parent_id=null', '/files?folder_id=null']);
+  });
+
+  testWidgets('says when the drive is empty', (tester) async {
+    await _open(tester, _FakeServer()..isEmpty = true);
+
+    expect(find.text('Your drive is empty'), findsOneWidget);
+  });
+
+  testWidgets('can try again after a problem', (tester) async {
+    final server = _FakeServer()..isBroken = true;
+    await _open(tester, server);
+    expect(find.text('Something went wrong'), findsWidgets);
+
+    server.isBroken = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('notes.pdf'), findsOneWidget);
+  });
+}
