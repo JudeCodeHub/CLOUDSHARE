@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 // A labelled field; errors from the validator show below it
@@ -83,10 +84,7 @@ class _AppTextFieldState extends State<AppTextField> {
   Widget _eyeButton(bool isHidden) {
     return IconButton(
       tooltip: isHidden ? 'Show password' : 'Hide password',
-      icon: Icon(
-        isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        size: 20,
-      ),
+      icon: Icon(isHidden ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
       onPressed: () => setState(() => _isHidden = !_isHidden),
     );
   }

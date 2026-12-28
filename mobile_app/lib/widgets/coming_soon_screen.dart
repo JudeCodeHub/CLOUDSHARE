@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/router.dart';
 import 'app_button.dart';
 import 'app_logo.dart';
 
@@ -16,6 +17,15 @@ class ComingSoonScreen extends StatelessWidget {
   // Each one is a button label and the address it opens
   final List<(String, String)> links;
 
+  void _open(BuildContext context, String path) {
+    // These two replace the history instead of adding to it
+    if (path == Routes.drive || path == Routes.welcome) {
+      context.go(path);
+    } else {
+      context.push(path);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -28,7 +38,7 @@ class ComingSoonScreen extends StatelessWidget {
           const Text('Coming soon', textAlign: TextAlign.center),
           for (final (label, path) in links) ...[
             const SizedBox(height: 12),
-            AppButton(label: label, onPressed: () => context.push(path)),
+            AppButton(label: label, onPressed: () => _open(context, path)),
           ],
         ],
       ),

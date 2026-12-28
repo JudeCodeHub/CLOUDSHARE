@@ -201,6 +201,30 @@ ThemeData _theme(AppColors palette, Brightness brightness) {
       elevation: 0,
       shape: _rounded(AppRadius.control),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 66,
+      elevation: 0,
+      backgroundColor: palette.card,
+      indicatorColor: palette.brandSoft,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 21,
+          color: states.contains(WidgetState.selected)
+              ? palette.onBrandSoft
+              : palette.muted,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: 'Urbanist',
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: states.contains(WidgetState.selected)
+              ? palette.onBrandSoft
+              : palette.muted,
+        ),
+      ),
+    ),
     dividerTheme: DividerThemeData(color: palette.border, space: 1),
   );
 }

@@ -1,0 +1,57 @@
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'overlays.dart';
+
+// The bottom bar around the four tabs, and the add button on Drive
+class HomeShell extends StatelessWidget {
+  const HomeShell({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  static const _tabs = [
+    (LucideIcons.hardDrive, 'Drive'),
+    (LucideIcons.link, 'Shared'),
+    (LucideIcons.trash2, 'Trash'),
+    (LucideIcons.settings, 'Settings'),
+  ];
+
+  void _openTab(int index) {
+    // Tapping the current tab goes back to its first screen
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDrive = shell.currentIndex == 0;
+
+    return Scaffold(
+      body: shell,
+      floatingActionButton: isDrive
+          ? FloatingActionButton(
+              tooltip: 'Add',
+              onPressed: () =>
+                  showMessage(context, 'Adding files comes in step 61'),
+              child: const Icon(LucideIcons.plus, size: 28),
+            )
+          : null,
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Theme.of(context).dividerColor),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: _openTab,
+          destinations: [
+            for (final (icon, label) in _tabs)
+              NavigationDestination(icon: Icon(icon), label: label),
+          ],
+        ),
+      ),
+    );
+  }
+}

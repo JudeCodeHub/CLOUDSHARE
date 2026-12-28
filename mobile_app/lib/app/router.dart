@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/coming_soon_screen.dart';
+import '../widgets/home_shell.dart';
 
 // Every screen's address
 abstract final class Routes {
@@ -10,6 +11,7 @@ abstract final class Routes {
   static const register = '/register';
   static const forgotPassword = '/forgot-password';
   static const drive = '/';
+  static const folder = '/folder';
   static const shared = '/shared';
   static const trash = '/trash';
   static const settings = '/settings';
@@ -18,12 +20,14 @@ abstract final class Routes {
 final routerProvider = Provider<GoRouter>((ref) {
   GoRoute screen(
     String path,
-    String title, [
+    String title, {
     List<(String, String)> links = const [],
-  ]) {
+    List<RouteBase> routes = const [],
+  }) {
     return GoRoute(
       path: path,
       builder: (context, state) => ComingSoonScreen(title: title, links: links),
+      routes: routes,
     );
   }
 
@@ -31,24 +35,49 @@ final routerProvider = Provider<GoRouter>((ref) {
     // Starts at the drive for logged-in users from step 37
     initialLocation: Routes.welcome,
     routes: [
-      screen(Routes.welcome, 'CloudShare', [
-        ('Log in', Routes.login),
-        ('Create account', Routes.register),
-        ('Open the app', Routes.drive),
-      ]),
-      screen(Routes.login, 'Log in', [
-        ('Forgot password', Routes.forgotPassword),
-      ]),
+      screen(
+        Routes.welcome,
+        'CloudShare',
+        links: [
+          ('Log in', Routes.login),
+          ('Create account', Routes.register),
+          ('Open the app', Routes.drive),
+        ],
+      ),
+      screen(
+        Routes.login,
+        'Log in',
+        links: [('Forgot password', Routes.forgotPassword)],
+      ),
       screen(Routes.register, 'Create account'),
       screen(Routes.forgotPassword, 'Forgot password'),
-      screen(Routes.drive, 'My Drive', [
-        ('Shared links', Routes.shared),
-        ('Trash', Routes.trash),
-        ('Settings', Routes.settings),
-      ]),
-      screen(Routes.shared, 'Shared links'),
-      screen(Routes.trash, 'Trash'),
-      screen(Routes.settings, 'Settings'),
+      // The four tabs; each one remembers where you were
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => HomeShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              screen(
+                Routes.drive,
+                'My Drive',
+                links: [('Open a folder', Routes.folder)],
+                routes: [screen('folder', 'A folder')],
+              ),
+            ],
+          ),
+          StatefulShellBranch(routes: [screen(Routes.shared, 'Shared links')]),
+          StatefulShellBranch(routes: [screen(Routes.trash, 'Trash')]),
+          StatefulShellBranch(
+            routes: [
+              screen(
+                Routes.settings,
+                'Settings',
+                links: [('Back to welcome', Routes.welcome)],
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);
