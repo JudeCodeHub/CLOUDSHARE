@@ -1,18 +1,60 @@
 import 'package:material_ui/material_ui.dart';
 
-// Colours from the approved design rules
-abstract final class AppColors {
-  static const background = Color(0xFFFFFFFF);
-  static const card = Color(0xFFFFFFFF);
-  static const sheet = Color(0xFFFFFFFF);
-  static const fill = Color(0xFFF1F5F9);
-  static const border = Color(0xFFE2E8F0);
-  static const text = Color(0xFF0F172A);
-  static const muted = Color(0xFF64748B);
-  static const brand = Color(0xFF27C45E);
-  static const brandSoft = Color(0xFFDCFCE7);
-  static const onBrandSoft = Color(0xFF0F7A37);
-  static const danger = Color(0xFFDC2626);
+// Colours from the approved design rules, one set for each theme
+class AppColors {
+  const AppColors({
+    required this.background,
+    required this.card,
+    required this.sheet,
+    required this.fill,
+    required this.border,
+    required this.text,
+    required this.muted,
+    required this.brand,
+    required this.brandSoft,
+    required this.onBrandSoft,
+    required this.danger,
+  });
+
+  static const light = AppColors(
+    background: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    sheet: Color(0xFFFFFFFF),
+    fill: Color(0xFFF1F5F9),
+    border: Color(0xFFE2E8F0),
+    text: Color(0xFF0F172A),
+    muted: Color(0xFF64748B),
+    brand: Color(0xFF27C45E),
+    brandSoft: Color(0xFFDCFCE7),
+    onBrandSoft: Color(0xFF0F7A37),
+    danger: Color(0xFFDC2626),
+  );
+
+  static const dark = AppColors(
+    background: Color(0xFF0A0A0A),
+    card: Color(0xFF141414),
+    sheet: Color(0xFF1A1A1A),
+    fill: Color(0xFF232323),
+    border: Color(0xFF2E2E2E),
+    text: Color(0xFFF5F5F5),
+    muted: Color(0xFFA3A3A3),
+    brand: Color(0xFF178240),
+    brandSoft: Color(0xFF1B3D29),
+    onBrandSoft: Color(0xFF86EFAC),
+    danger: Color(0xFFD02F2F),
+  );
+
+  final Color background;
+  final Color card;
+  final Color sheet;
+  final Color fill;
+  final Color border;
+  final Color text;
+  final Color muted;
+  final Color brand;
+  final Color brandSoft;
+  final Color onBrandSoft;
+  final Color danger;
 }
 
 // Corner sizes
@@ -28,11 +70,7 @@ const _textTheme = TextTheme(
   titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
   bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
   bodyMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-  bodySmall: TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    color: AppColors.muted,
-  ),
+  bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
   labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
 );
 
@@ -50,19 +88,29 @@ OutlineInputBorder _inputBorder(Color color, [double width = 1]) {
   );
 }
 
-ThemeData lightTheme() {
-  const colors = ColorScheme.light(
-    primary: AppColors.brand,
+ThemeData lightTheme() => _theme(AppColors.light, Brightness.light);
+
+ThemeData darkTheme() => _theme(AppColors.dark, Brightness.dark);
+
+ThemeData _theme(AppColors palette, Brightness brightness) {
+  final colors = ColorScheme(
+    brightness: brightness,
+    secondary: palette.brand,
+    onSecondary: Colors.white,
+    primary: palette.brand,
     onPrimary: Colors.white,
-    primaryContainer: AppColors.brandSoft,
-    onPrimaryContainer: AppColors.onBrandSoft,
-    surface: AppColors.background,
-    onSurface: AppColors.text,
-    onSurfaceVariant: AppColors.muted,
-    surfaceContainerHighest: AppColors.fill,
-    outline: AppColors.border,
-    outlineVariant: AppColors.border,
-    error: AppColors.danger,
+    primaryContainer: palette.brandSoft,
+    onPrimaryContainer: palette.onBrandSoft,
+    surface: palette.background,
+    onSurface: palette.text,
+    onSurfaceVariant: palette.muted,
+    surfaceContainerHighest: palette.fill,
+    outline: palette.border,
+    outlineVariant: palette.border,
+    surfaceContainerLow: palette.card,
+    surfaceContainer: palette.card,
+    surfaceContainerHigh: palette.sheet,
+    error: palette.danger,
     onError: Colors.white,
   );
   const buttonSize = Size.fromHeight(50);
@@ -71,21 +119,25 @@ ThemeData lightTheme() {
   return ThemeData(
     colorScheme: colors,
     fontFamily: 'Urbanist',
-    textTheme: _textTheme.apply(
-      bodyColor: AppColors.text,
-      displayColor: AppColors.text,
-    ),
-    scaffoldBackgroundColor: AppColors.background,
+    textTheme: _textTheme
+        .apply(bodyColor: palette.text, displayColor: palette.text)
+        .copyWith(
+          bodySmall: _textTheme.bodySmall!.copyWith(
+            fontFamily: 'Urbanist',
+            color: palette.muted,
+          ),
+        ),
+    scaffoldBackgroundColor: palette.background,
     // No shadows anywhere; borders separate things
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
-      foregroundColor: AppColors.text,
+      backgroundColor: palette.background,
+      foregroundColor: palette.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: _textTheme.titleLarge!.copyWith(
         fontFamily: 'Urbanist',
-        color: AppColors.text,
+        color: palette.text,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -98,32 +150,29 @@ ThemeData lightTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: buttonSize,
         shape: buttonShape,
-        foregroundColor: AppColors.text,
-        side: const BorderSide(color: AppColors.border),
+        foregroundColor: palette.text,
+        side: BorderSide(color: palette.border),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.onBrandSoft),
+      style: TextButton.styleFrom(foregroundColor: palette.onBrandSoft),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       contentPadding: const EdgeInsets.all(14),
-      hintStyle: const TextStyle(color: AppColors.muted),
-      enabledBorder: _inputBorder(AppColors.border),
-      focusedBorder: _inputBorder(AppColors.brand, 2),
-      errorBorder: _inputBorder(AppColors.danger),
-      focusedErrorBorder: _inputBorder(AppColors.danger, 2),
+      hintStyle: TextStyle(color: palette.muted),
+      enabledBorder: _inputBorder(palette.border),
+      focusedBorder: _inputBorder(palette.brand, 2),
+      errorBorder: _inputBorder(palette.danger),
+      focusedErrorBorder: _inputBorder(palette.danger, 2),
     ),
     cardTheme: CardThemeData(
-      color: AppColors.card,
+      color: palette.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: _rounded(
-        AppRadius.card,
-        side: const BorderSide(color: AppColors.border),
-      ),
+      shape: _rounded(AppRadius.card, side: BorderSide(color: palette.border)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.sheet,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: palette.sheet,
       elevation: 0,
       modalElevation: 0,
       showDragHandle: true,
@@ -134,12 +183,12 @@ ThemeData lightTheme() {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.sheet,
+      backgroundColor: palette.sheet,
       elevation: 0,
       shape: _rounded(AppRadius.card),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.brand,
+      backgroundColor: palette.brand,
       foregroundColor: Colors.white,
       elevation: 0,
       focusElevation: 0,
@@ -147,6 +196,6 @@ ThemeData lightTheme() {
       highlightElevation: 0,
       shape: _rounded(18),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
+    dividerTheme: DividerThemeData(color: palette.border, space: 1),
   );
 }

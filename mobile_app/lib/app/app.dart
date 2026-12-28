@@ -12,6 +12,8 @@ class CloudShareApp extends StatelessWidget {
     return MaterialApp(
       title: 'CloudShare',
       theme: lightTheme(),
+      // Follows the phone's setting until Settings offers a choice
+      darkTheme: darkTheme(),
       home: const DriveScreen(),
     );
   }
