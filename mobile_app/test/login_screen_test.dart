@@ -25,6 +25,7 @@ class _FakeServer implements HttpClientAdapter {
         return _json(401, {'error': 'Incorrect email or password'});
       }
     }
+    if (options.path == '/auth/register') isLoggedIn = true;
     if (!isLoggedIn) return _json(401, {'error': 'Please log in'});
     return _json(200, {
       'user': {
@@ -83,6 +84,38 @@ void main() {
     expect(find.text('Incorrect email or password'), findsOneWidget);
 
     await tester.enterText(fields.last, 'right');
+    await submit();
+    expect(find.text('My Drive'), findsOneWidget);
+  });
+
+  testWidgets('checks the fields, then signs up', (tester) async {
+    final api = createApiClient(CookieJar())..httpClientAdapter = _FakeServer();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(api)],
+        child: const CloudShareApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    Future<void> submit() async {
+      final button = find.widgetWithText(FilledButton, 'Create account');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(2), 'short');
+    await submit();
+    expect(find.text('Name is required'), findsOneWidget);
+    expect(find.text('Password must be at least 8 characters'), findsOneWidget);
+
+    await tester.enterText(fields.at(0), 'Sam');
+    await tester.enterText(fields.at(1), 'sam@example.com');
+    await tester.enterText(fields.at(2), 'long enough');
     await submit();
     expect(find.text('My Drive'), findsOneWidget);
   });

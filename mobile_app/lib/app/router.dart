@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/current_user.dart';
 import '../features/auth/login_screen.dart';
+import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../widgets/coming_soon_screen.dart';
@@ -61,7 +62,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.login,
         builder: (context, state) => const LoginScreen(),
       ),
-      screen(Routes.register, 'Create account'),
+      GoRoute(
+        path: Routes.register,
+        builder: (context, state) => const RegisterScreen(),
+      ),
       screen(Routes.forgotPassword, 'Forgot password'),
       // The four tabs; each one remembers where you were
       StatefulShellRoute.indexedStack(
