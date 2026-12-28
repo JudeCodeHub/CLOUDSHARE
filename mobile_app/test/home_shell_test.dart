@@ -1,6 +1,8 @@
 import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
+import 'package:cloudshare/features/drive/drive_contents.dart';
+import 'package:cloudshare/features/drive/drive_folder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,11 +17,27 @@ const _user = User(
   hasPassword: true,
 );
 
+final _drive = DriveContents(
+  folders: [
+    DriveFolder(
+      id: 'f1',
+      name: 'University',
+      icon: 'Folder',
+      color: 'blue',
+      createdAt: DateTime(2026),
+    ),
+  ],
+  files: const [],
+);
+
 void main() {
   testWidgets('each tab remembers its place', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [currentUserProvider.overrideWithBuild((ref, _) => _user)],
+        overrides: [
+          currentUserProvider.overrideWithBuild((ref, _) => _user),
+          driveProvider.overrideWith((ref, _) => _drive),
+        ],
         child: const CloudShareApp(),
       ),
     );
@@ -34,7 +52,7 @@ void main() {
     Finder tab(String name) =>
         find.descendant(of: bar, matching: find.text(name));
 
-    await tap(find.text('Open a folder'));
+    await tap(find.text('University'));
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
     await tap(tab('Trash'));
