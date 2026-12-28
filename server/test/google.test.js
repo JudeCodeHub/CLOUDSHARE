@@ -251,3 +251,9 @@ test("the phone app can't take over an address Google doesn't manage", async () 
   assert.equal(status, 409);
   assert.match(data.error, /password/);
 });
+
+test("the phone app can ask which Google app to use", async () => {
+  const { data } = await server.createClient().get("/api/features");
+  assert.equal(data.google_client_id, "test-client");
+});
+
