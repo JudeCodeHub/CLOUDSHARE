@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/current_user.dart';
 import '../features/auth/splash_screen.dart';
+import '../features/auth/welcome_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
-import '../widgets/server_status.dart';
 import 'redirect.dart';
 
 // Every screen's address
@@ -29,12 +29,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     String title, {
     List<(String, String)> links = const [],
     List<RouteBase> routes = const [],
-    Widget? footer,
   }) {
     return GoRoute(
       path: path,
-      builder: (context, state) =>
-          ComingSoonScreen(title: title, links: links, footer: footer),
+      builder: (context, state) => ComingSoonScreen(title: title, links: links),
       routes: routes,
     );
   }
@@ -54,11 +52,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
-      screen(
-        Routes.welcome,
-        'CloudShare',
-        footer: const ServerStatus(),
-        links: [('Log in', Routes.login), ('Create account', Routes.register)],
+      GoRoute(
+        path: Routes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
       ),
       screen(
         Routes.login,
