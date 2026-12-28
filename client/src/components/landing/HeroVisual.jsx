@@ -1,11 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  FolderIcon,
-  HardDriveIcon,
-  InboxIcon,
-  MousePointerClickIcon,
-  Share2Icon,
-} from "lucide-react";
+import { FolderIcon, HardDriveIcon, InboxIcon, Share2Icon } from "lucide-react";
 import { useScene } from "./useScene";
 
 // From the bottom of the stack to the top, right and left in turn
@@ -126,10 +120,6 @@ const HeroVisual = () => {
           ))}
         </ul>
       </div>
-      <p className="hidden sm:flex items-center justify-center gap-1.5 text-sm text-slate-500">
-        <MousePointerClickIcon className="size-4 text-green-600" />
-        Click the stack to {isOpen ? "close" : "open"} it
-      </p>
       <ul className="sm:hidden grid grid-cols-2 gap-x-4 gap-y-5">
         {LAYERS.map((layer) => (
           <li key={layer.title} className="flex items-center gap-2.5">

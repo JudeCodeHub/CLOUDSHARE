@@ -75,7 +75,7 @@ const LandingFooter = () => (
         ))}
       </div>
       <p className="mt-14 pt-6 border-t border-slate-200 text-sm text-slate-500">
-        © {new Date().getFullYear()} CloudShare. A portfolio project.
+        © {new Date().getFullYear()} CloudShare
       </p>
     </div>
     <p
