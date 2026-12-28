@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_button.dart';
@@ -62,7 +63,7 @@ class ErrorView extends StatelessWidget {
     required this.message,
     required this.onRetry,
     this.title = 'Something went wrong',
-    this.icon = Icons.error_outline,
+    this.icon = LucideIcons.circleAlert,
   });
 
   final String title;
@@ -80,7 +81,7 @@ class ErrorView extends StatelessWidget {
         width: double.infinity,
         child: AppButton(
           label: 'Try again',
-          icon: Icons.refresh,
+          icon: LucideIcons.refreshCw,
           onPressed: onRetry,
         ),
       ),
