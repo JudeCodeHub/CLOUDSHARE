@@ -6,22 +6,16 @@ import SectionHeading from "./SectionHeading";
 import { useReveal } from "./useReveal";
 
 const PlanCard = ({ plan, isYearly }) => {
-  const { name, text, isAvailable } = plan;
+  const { id, name, text } = plan;
+  const isFree = id === "free";
   const price = plan.price[isYearly ? "yearly" : "monthly"];
 
   return (
     <li
       data-reveal
-      className={`flex flex-col p-7 lg:p-8 rounded-3xl border ${isAvailable ? "bg-green-50 border-green-500" : "bg-slate-50 border-slate-200"}`}
+      className={`flex flex-col p-7 lg:p-8 rounded-3xl border ${isFree ? "bg-green-50 border-green-500" : "bg-slate-50 border-slate-200"}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-xl font-semibold text-slate-900">{name}</h3>
-        {!isAvailable && (
-          <span className="px-2.5 py-1 rounded-full bg-slate-200 text-xs font-semibold text-slate-600">
-            Coming soon
-          </span>
-        )}
-      </div>
+      <h3 className="text-xl font-semibold text-slate-900">{name}</h3>
       <p className="mt-1 text-[15px] text-slate-500">{text}</p>
       <p className="mt-6 flex items-baseline gap-1.5">
         <span
@@ -43,19 +37,9 @@ const PlanCard = ({ plan, isYearly }) => {
           </li>
         ))}
       </ul>
-      {isAvailable ? (
-        <LandingButton to="/register" className="mt-auto w-full">
-          Get started
-        </LandingButton>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className="mt-auto h-13 rounded-full border border-slate-300 font-semibold text-slate-400 cursor-not-allowed"
-        >
-          Not available yet
-        </button>
-      )}
+      <LandingButton to="/register" className="mt-auto w-full">
+        Get started
+      </LandingButton>
     </li>
   );
 };

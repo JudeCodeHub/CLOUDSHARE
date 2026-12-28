@@ -3,7 +3,7 @@ import { formatBytes } from "./assets";
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
-// Payments are not built yet, so only the free plan can be used
+// Prices are charged by Stripe: keep them the same as on the server
 export const PLANS = [
   {
     id: "free",
@@ -11,7 +11,6 @@ export const PLANS = [
     text: "For your own files",
     price: { monthly: 0, yearly: 0 },
     limits: { storage: GB, fileSize: 100 * MB, aiRequests: 10, requests: 2 },
-    isAvailable: true,
   },
   {
     id: "standard",
