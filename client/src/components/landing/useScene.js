@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./reducedMotion";
 
-// Loads a 3D scene once its container is near the screen.
-// Without WebGL the container stays empty, and the page works as before.
+// Loads a 3D scene when it is near the screen; without WebGL it stays empty
 export const useScene = (load) => {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);

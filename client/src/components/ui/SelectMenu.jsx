@@ -1,5 +1,4 @@
-// From Uiverse.io by 3bdel3ziz-T - https://uiverse.io/3bdel3ziz-T/gentle-vampirebat-46
-// MIT License, Copyright (c) 3bdel3ziz-T (3bdel3zizT)
+// MIT License, Copyright (c) 3bdel3ziz-T (3bdel3zizT), https://uiverse.io/3bdel3ziz-T/gentle-vampirebat-46
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 

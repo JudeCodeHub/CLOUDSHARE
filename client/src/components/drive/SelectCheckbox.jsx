@@ -1,7 +1,6 @@
 import { CheckIcon } from "lucide-react";
 
-// Shows on hover, and always once something is ticked or on touch screens.
-// Its parent needs the class "group".
+// Shows on hover, when ticked and on touch screens. The parent needs "group".
 const SelectCheckbox = ({
   name,
   isSelected,
