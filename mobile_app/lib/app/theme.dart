@@ -196,6 +196,11 @@ ThemeData _theme(AppColors palette, Brightness brightness) {
       highlightElevation: 0,
       shape: _rounded(18),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      shape: _rounded(AppRadius.control),
+    ),
     dividerTheme: DividerThemeData(color: palette.border, space: 1),
   );
 }
