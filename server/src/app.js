@@ -40,7 +40,13 @@ app.get("/api/health", async (_req, res) => {
   await query("SELECT 1");
   res.json({ status: "ok" });
 });
-app.get("/api/features", (_req, res) => res.json(features));
+app.get("/api/features", (_req, res) =>
+  res.json({
+    ...features,
+    // Not a secret; the phone app needs it for Google login
+    ...(features.google_login && { google_client_id: env.GOOGLE_CLIENT_ID }),
+  }),
+);
 app.use(
   "/api/auth",
   authRouter,
