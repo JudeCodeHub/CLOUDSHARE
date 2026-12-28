@@ -8,6 +8,10 @@ class CloudShareApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(title: 'CloudShare', home: DriveScreen());
+    return MaterialApp(
+      title: 'CloudShare',
+      theme: ThemeData(fontFamily: 'Urbanist'),
+      home: const DriveScreen(),
+    );
   }
 }
