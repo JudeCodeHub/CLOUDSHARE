@@ -16,7 +16,7 @@ void main() {
 
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Forgot password'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
