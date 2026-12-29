@@ -10,6 +10,7 @@ import 'core/first_visit.dart';
 import 'features/drive/live_sync.dart';
 import 'features/drive/sort_order.dart';
 import 'features/drive/view_choice.dart';
+import 'features/settings/theme_choice.dart';
 
 Future<void> main() async {
   // Needed before asking Android for the app's folder
@@ -27,6 +28,9 @@ Future<void> main() async {
         ),
         gridChoiceProvider.overrideWith(
           () => GridChoice(File('$folder/grid_view')),
+        ),
+        themeChoiceProvider.overrideWith(
+          () => ThemeChoice(File('$folder/theme')),
         ),
         sortChoiceProvider.overrideWith(
           () => SortChoice(File('$folder/sort_order')),

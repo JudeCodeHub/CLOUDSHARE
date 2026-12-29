@@ -228,6 +228,12 @@ void main() {
 
       final before = cleared;
       server.isAway = isAway;
+      await tester.dragUntilVisible(
+        find.text('Log out'),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
 
