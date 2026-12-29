@@ -9,6 +9,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
+import 'download.dart';
 import 'drive_contents.dart';
 import 'drive_folder.dart';
 import 'drive_skeleton.dart';
@@ -64,7 +65,7 @@ class DriveScreen extends ConsumerWidget {
             ),
       bottomNavigationBar: selection == null
           ? null
-          : _actions(context, selection, choice),
+          : _actions(context, ref, selection, choice),
       body: isGone
           ? _gone(context)
           : drive.when(
@@ -106,6 +107,7 @@ class DriveScreen extends ConsumerWidget {
   // The selection ends as soon as its items are on their way
   Widget _actions(
     BuildContext context,
+    WidgetRef ref,
     Selection selection,
     SelectionChoice choice,
   ) {
@@ -120,6 +122,24 @@ class DriveScreen extends ConsumerWidget {
         folderIds: selection.folders,
         onChosen: choice.clear,
       ),
+      onDownload: () {
+        // One file on its own doesn't need a ZIP
+        final only = count == 1 ? selection.files.firstOrNull : null;
+        final file = ref
+            .read(driveProvider(folderId))
+            .value
+            ?.files
+            .where((file) => file.id == only)
+            .firstOrNull;
+        file != null
+            ? downloadFile(context, file)
+            : downloadZip(
+                context,
+                fileIds: selection.files,
+                folderIds: selection.folders,
+              );
+        choice.clear();
+      },
       onTrash: () {
         trashItems(
           context,
