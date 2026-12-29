@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/core/api_client.dart';
+import 'package:cloudshare/core/api_error.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
 import 'package:cloudshare/features/drive/icon_search.dart';
 import 'package:cloudshare/features/drive/picked_file.dart';
+import 'package:cloudshare/features/drive/upload.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,6 +78,8 @@ Future<void> _open(
   WidgetTester tester,
   _FakeServer server, {
   List<PickedFile> picked = const [],
+  List<String>? uploaded,
+  ApiError? uploadError,
 }) async {
   final api = createApiClient(CookieJar())..httpClientAdapter = server;
   await tester.pumpWidget(
@@ -84,6 +88,10 @@ Future<void> _open(
         apiClientProvider.overrideWithValue(api),
         currentUserProvider.overrideWithBuild((ref, _) => _user),
         pickFilesProvider.overrideWithValue(() async => picked),
+        uploadFileProvider.overrideWithValue((file, {folderId}) async {
+          if (uploadError != null) throw uploadError;
+          uploaded?.add('${file.name} in $folderId');
+        }),
         pickMediaProvider.overrideWithValue(
           () async => [(name: 'beach.jpg', path: '/beach.jpg', size: 3)],
         ),
@@ -127,27 +135,38 @@ void main() {
     expect(find.text('The camera comes soon'), findsOneWidget);
   });
 
-  testWidgets('picks files from the phone', (tester) async {
+  testWidgets('uploads the picked files to the open folder', (tester) async {
+    final uploaded = <String>[];
     await _open(
       tester,
       _FakeServer(),
+      uploaded: uploaded,
       picked: [
         (name: 'a.pdf', path: '/a.pdf', size: 1),
         (name: 'b.pdf', path: '/b.pdf', size: 2),
       ],
     );
+    await _tap(tester, find.text('University'));
     await _tap(tester, find.byType(FloatingActionButton));
     await _tap(tester, find.text('Upload files'));
 
-    expect(find.text('Picked 2 files. Uploading comes soon'), findsOneWidget);
+    expect(uploaded, ['a.pdf in f1', 'b.pdf in f1']);
+    expect(find.text('Uploaded 2 files'), findsOneWidget);
   });
 
-  testWidgets('picks photos from the gallery', (tester) async {
-    await _open(tester, _FakeServer());
+  testWidgets('says why a photo could not be uploaded', (tester) async {
+    await _open(
+      tester,
+      _FakeServer(),
+      uploadError: const ApiError('Not enough storage space'),
+    );
     await _tap(tester, find.byType(FloatingActionButton));
     await _tap(tester, find.text('Photos and videos'));
 
-    expect(find.text('Picked beach.jpg. Uploading comes soon'), findsOneWidget);
+    expect(
+      find.text("Couldn't upload beach.jpg: Not enough storage space"),
+      findsOneWidget,
+    );
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {
