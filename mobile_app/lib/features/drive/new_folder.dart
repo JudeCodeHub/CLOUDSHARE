@@ -9,6 +9,7 @@ import '../../widgets/app_text_field.dart';
 import '../../widgets/overlays.dart';
 import 'drive_contents.dart';
 import 'folder_look.dart';
+import 'item_name.dart';
 import 'look_picker.dart';
 
 // Asks for a name, colour and icon, then makes the folder inside parentId
@@ -18,14 +19,6 @@ Future<void> showNewFolderSheet(BuildContext context, {String? parentId}) {
     title: 'New folder',
     children: [_NewFolderForm(parentId: parentId)],
   );
-}
-
-// The same rules as the server
-String? _checkFolderName(String? value) {
-  final name = value?.trim() ?? '';
-  if (name.isEmpty) return 'Name is required';
-  if (name.length > 255) return 'Name is too long';
-  return null;
 }
 
 class _NewFolderForm extends ConsumerStatefulWidget {
@@ -98,7 +91,7 @@ class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
             hint: 'Folder name',
             icon: folderIcon(_icon),
             controller: _name,
-            validator: _checkFolderName,
+            validator: checkItemName,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _create(),
           ),

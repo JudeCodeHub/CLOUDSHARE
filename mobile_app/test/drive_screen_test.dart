@@ -29,6 +29,7 @@ class _FakeServer implements HttpClientAdapter {
   // How many files there are; above one they are numbered
   int fileCount = 1;
   final asked = <String>[];
+  final renamed = <Object?>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -51,6 +52,10 @@ class _FakeServer implements HttpClientAdapter {
           Headers.contentTypeHeader: [Headers.jsonContentType],
         },
       );
+    }
+    if (options.method == 'PATCH') {
+      renamed.add(options.data);
+      return ResponseBody.fromString('{}', 200);
     }
     final folder = {
       'id': 'f1',
@@ -209,9 +214,9 @@ void main() {
     await tester.tap(find.byTooltip('More for notes.pdf'));
     await tester.pumpAndSettle();
     expect(find.text('Download'), findsOneWidget);
-    await tester.tap(find.text('Rename'));
+    await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
-    expect(find.text('Renaming comes soon'), findsOneWidget);
+    expect(find.text('Sharing comes soon'), findsOneWidget);
 
     await tester.tap(find.byTooltip('More for University'));
     await tester.pumpAndSettle();
@@ -222,6 +227,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Contains'), findsOneWidget);
     expect(find.text('My Drive'), findsWidgets);
+  });
+
+  testWidgets('renames a file, keeping its ending selected out', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+    await tester.tap(find.byTooltip('More for notes.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(
+      field.controller.selection.textInside(field.controller.text),
+      'notes',
+    );
+
+    await tester.enterText(find.byType(TextFormField), '  ');
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Name is required'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), 'plans.pdf');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(server.renamed, [
+      {'name': 'plans.pdf'},
+    ]);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('says when there is no connection', (tester) async {
