@@ -281,6 +281,38 @@ void main() {
     expect(find.text('Edit folder'), findsNothing);
   });
 
+  testWidgets('picks a folder to move a file into', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+    await tester.tap(find.byTooltip('More for notes.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+
+    // It is already in My Drive, so it can't be moved here
+    Finder button() => find.widgetWithText(FilledButton, 'Move here');
+    expect(titled('Move notes.pdf'), findsOneWidget);
+    expect(tester.widget<FilledButton>(button()).onPressed, isNull);
+
+    await tester.tap(find.text('University'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(button()).onPressed, isNotNull);
+
+    // Back goes up to where it started, not out of the picker
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(titled('Move notes.pdf'), findsOneWidget);
+    expect(tester.widget<FilledButton>(button()).onPressed, isNull);
+
+    await tester.tap(find.text('University'));
+    await tester.pumpAndSettle();
+    await tester.tap(button());
+    await tester.pumpAndSettle();
+    expect(find.text('Moving comes soon'), findsOneWidget);
+  });
+
   testWidgets('says when there is no connection', (tester) async {
     final server = _FakeServer()..isOffline = true;
     await _open(tester, server);

@@ -6,6 +6,7 @@ import '../../widgets/overlays.dart';
 import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
+import 'folder_picker.dart';
 import 'item_details.dart';
 import 'new_folder.dart';
 import 'rename_file.dart';
@@ -14,7 +15,7 @@ enum _ItemAction {
   share('Share', LucideIcons.share2, 'Sharing comes soon'),
   download('Download', LucideIcons.download),
   rename('Rename', LucideIcons.pencil),
-  move('Move', LucideIcons.folderInput, 'Moving comes soon'),
+  move('Move', LucideIcons.folderInput),
   details('Details', LucideIcons.info),
   trash('Move to Trash', LucideIcons.trash2, 'Trash comes soon');
 
@@ -41,6 +42,8 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
     await showFileDetails(context, file);
   } else if (action == _ItemAction.rename) {
     await showRenameFile(context, file);
+  } else if (action == _ItemAction.move) {
+    await _chooseTarget(context, name: file.name, from: file.folderId);
   } else {
     await downloadFile(context, file);
   }
@@ -64,8 +67,33 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
     await showFolderDetails(context, folder);
   } else if (action == _ItemAction.rename) {
     await showEditFolderSheet(context, folder);
+  } else if (action == _ItemAction.move) {
+    await _chooseTarget(
+      context,
+      name: folder.name,
+      from: folder.parentId,
+      // A folder can't go inside itself
+      hidden: {folder.id},
+    );
   } else if (action.comingSoon case final message?) {
     showMessage(context, message);
+  }
+}
+
+Future<void> _chooseTarget(
+  BuildContext context, {
+  required String name,
+  required String? from,
+  Set<String> hidden = const {},
+}) async {
+  final target = await pickFolder(
+    context,
+    title: 'Move $name',
+    from: from,
+    hidden: hidden,
+  );
+  if (target != null && context.mounted) {
+    showMessage(context, 'Moving comes soon');
   }
 }
 
