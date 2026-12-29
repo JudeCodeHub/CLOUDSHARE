@@ -7,6 +7,7 @@ import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/format.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'devices.dart';
@@ -64,12 +65,14 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Devices')),
       body: switch (devices) {
-        _ when list != null => RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [for (final device in list) _device(device)],
+        _ when list != null => FadeIn(
+          child: RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [for (final device in list) _device(device)],
+            ),
           ),
         ),
         AsyncError(:final error) => ErrorView.of(error, onRetry: _reload),

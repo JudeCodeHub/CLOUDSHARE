@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
 import '../../core/format.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import '../drive/drive_file.dart';
@@ -51,11 +52,13 @@ class TrashScreen extends ConsumerWidget {
         loading: () => const LoadingView(),
         error: (error, _) =>
             ErrorView.of(error, onRetry: () => ref.invalidate(trashProvider)),
-        data: (trash) => RefreshIndicator(
-          onRefresh: () => _refresh(context, ref),
-          child: trash.folders.isEmpty && trash.files.isEmpty
-              ? _empty()
-              : _list(context, trash),
+        data: (trash) => FadeIn(
+          child: RefreshIndicator(
+            onRefresh: () => _refresh(context, ref),
+            child: trash.folders.isEmpty && trash.files.isEmpty
+                ? _empty()
+                : _list(context, trash),
+          ),
         ),
       ),
     );

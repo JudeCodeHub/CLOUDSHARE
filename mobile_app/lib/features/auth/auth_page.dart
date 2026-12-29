@@ -52,10 +52,12 @@ class AuthSwitchLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    // The link moves to its own line when large text needs the room
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Flexible(child: Text(question)),
+        Text(question),
         TextButton(onPressed: onPressed, child: Text(action)),
       ],
     );

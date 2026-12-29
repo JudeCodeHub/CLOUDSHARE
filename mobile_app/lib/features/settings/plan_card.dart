@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/fade_in.dart';
 import 'plan_usage.dart';
 
 // The plan and what counts towards it, with nothing to buy, as the store asks
@@ -108,10 +109,12 @@ class PlanCard extends ConsumerWidget {
           ),
           if (limit != null)
             ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: limit == 0 ? 0 : min(used / limit, 1),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
+              child: GrowIn(
+                builder: (context, amount) => LinearProgressIndicator(
+                  value: limit == 0 ? 0 : amount * min(used / limit, 1),
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
             ),
         ],

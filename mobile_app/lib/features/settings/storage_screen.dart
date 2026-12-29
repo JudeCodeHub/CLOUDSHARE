@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/state_views.dart';
 import '../auth/current_user.dart';
 import '../auth/user.dart';
@@ -59,16 +60,18 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Storage and plan')),
       body: switch (storage) {
-        _ when user != null && details != null => RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              _usage(user, details),
-              const SizedBox(height: 12),
-              PlanCard(plan: user.plan),
-            ],
+        _ when user != null && details != null => FadeIn(
+          child: RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                _usage(user, details),
+                const SizedBox(height: 12),
+                PlanCard(plan: user.plan),
+              ],
+            ),
           ),
         ),
         AsyncError(:final error) => ErrorView.of(error, onRetry: _reload),
@@ -127,21 +130,26 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
         borderRadius: BorderRadius.circular(6),
         child: ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          child: LayoutBuilder(
-            builder: (context, constraints) => SizedBox(
-              height: 10,
-              width: constraints.maxWidth,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final usage in kinds)
-                    SizedBox(
-                      width: total == 0
-                          ? 0
-                          : constraints.maxWidth * usage.size / total,
-                      child: ColoredBox(color: _kinds[usage.kind]!.$2.color),
-                    ),
-                ],
+          child: GrowIn(
+            builder: (context, amount) => LayoutBuilder(
+              builder: (context, constraints) => SizedBox(
+                height: 10,
+                width: constraints.maxWidth,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final usage in kinds)
+                      SizedBox(
+                        width: total == 0
+                            ? 0
+                            : constraints.maxWidth *
+                                  amount *
+                                  usage.size /
+                                  total,
+                        child: ColoredBox(color: _kinds[usage.kind]!.$2.color),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -168,10 +176,20 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
               borderRadius: BorderRadius.circular(3),
             ),
           ),
-          Expanded(child: Text(label)),
-          Text(
-            '$files · ${formatSize(usage.size)}',
-            style: theme.textTheme.bodySmall,
+          // The size moves below the name when large text needs the room
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              children: [
+                Text(label),
+                Text(
+                  '$files · ${formatSize(usage.size)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ],
       ),

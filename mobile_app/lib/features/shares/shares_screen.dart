@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/config.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import '../drive/file_kind.dart';
@@ -47,9 +48,11 @@ class SharesScreen extends ConsumerWidget {
         loading: () => const LoadingView(),
         error: (error, _) =>
             ErrorView.of(error, onRetry: () => ref.invalidate(sharesProvider)),
-        data: (shares) => RefreshIndicator(
-          onRefresh: () => _refresh(context, ref),
-          child: shares.isEmpty ? _empty() : _list(shares),
+        data: (shares) => FadeIn(
+          child: RefreshIndicator(
+            onRefresh: () => _refresh(context, ref),
+            child: shares.isEmpty ? _empty() : _list(shares),
+          ),
         ),
       ),
     );
@@ -114,7 +117,7 @@ class ShareCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
             Row(
@@ -154,8 +157,11 @@ class ShareCard extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // The button moves below the label when large text needs the room
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
