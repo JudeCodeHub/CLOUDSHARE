@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 class _FakeServer implements HttpClientAdapter {
   bool isBroken = false;
   bool isEmpty = false;
+  String type = 'application/pdf';
   bool isOffline = false;
   // The folder was deleted somewhere else
   bool isGone = false;
@@ -62,7 +63,7 @@ class _FakeServer implements HttpClientAdapter {
     final file = {
       'id': 'a1',
       'name': 'notes.pdf',
-      'mime_type': 'application/pdf',
+      'mime_type': type,
       'size': 10,
       'created_at': '2026-12-01T10:00:00.000Z',
     };
@@ -185,7 +186,7 @@ void main() {
   testWidgets('opens a file, then says when it cannot be reached', (
     tester,
   ) async {
-    final server = _FakeServer();
+    final server = _FakeServer()..type = 'application/zip';
     await _open(tester, server);
 
     await tester.tap(find.text('notes.pdf'));
