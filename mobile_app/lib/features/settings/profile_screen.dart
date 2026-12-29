@@ -11,8 +11,9 @@ import '../../widgets/overlays.dart';
 import '../auth/current_user.dart';
 import '../auth/validators.dart';
 import 'avatar_editor.dart';
+import 'password_form.dart';
 
-// The password comes in the next step
+// The picture, name and password of the account
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -78,6 +79,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             isLoading: _isSaving,
             onPressed: _saveName,
           ),
+          const SizedBox(height: 14),
+          const PasswordForm(),
         ],
       ),
     );
