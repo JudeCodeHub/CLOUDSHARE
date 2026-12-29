@@ -6,6 +6,7 @@ import '../../core/api_error.dart';
 import '../auth/current_user.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
+import 'sort_order.dart';
 
 // Files arrive this many at a time; folders all at once
 const pageSize = 50;
@@ -46,21 +47,33 @@ Future<List<T>> _fetchList<T>(
 }
 
 // The word "null" asks for My Drive; leaving it out would list everything
-Future<List<DriveFile>> _fetchFiles(Dio api, String? folderId, int offset) {
+Future<List<DriveFile>> _fetchFiles(
+  Dio api,
+  String? folderId,
+  SortOrder sort,
+  int offset,
+) {
   return _fetchList(api, 'files', {
     'folder_id': folderId ?? 'null',
+    'sort': sort.query,
     'limit': pageSize,
     'offset': offset,
   }, DriveFile.fromJson);
 }
 
 // A null folderId means My Drive
-Future<DriveContents> fetchDrive(Dio api, String? folderId) async {
+Future<DriveContents> fetchDrive(
+  Dio api,
+  String? folderId,
+  SortOrder sort,
+) async {
   // Both are asked for at the same time
   final folders = _fetchList(api, 'folders', {
     'parent_id': folderId ?? 'null',
+    // Folders have no size, so the server sorts those by name
+    'sort': sort.query,
   }, DriveFolder.fromJson);
-  final files = _fetchFiles(api, folderId, 0);
+  final files = _fetchFiles(api, folderId, sort, 0);
   try {
     await Future.wait([folders, files]);
   } on DioException catch (error) {
@@ -82,7 +95,11 @@ class DriveNotifier extends AsyncNotifier<DriveContents> {
   Future<DriveContents> build() {
     // Starts over for another account, so nobody sees the last person's files
     ref.watch(currentUserProvider.select((user) => user.value?.id));
-    return fetchDrive(ref.watch(apiClientProvider), folderId);
+    return fetchDrive(
+      ref.watch(apiClientProvider),
+      folderId,
+      ref.watch(sortChoiceProvider),
+    );
   }
 
   Future<void> loadMore() async {
@@ -101,6 +118,7 @@ class DriveNotifier extends AsyncNotifier<DriveContents> {
       final more = await _fetchFiles(
         ref.read(apiClientProvider),
         folderId,
+        ref.read(sortChoiceProvider),
         shown.files.length,
       );
       // An upload elsewhere shifts the pages, which can repeat a file
