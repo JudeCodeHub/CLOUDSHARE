@@ -13,6 +13,7 @@ Future<void> uploadFile(
   String? folderId,
   // Called with how much has been sent, from 0 to 1
   void Function(double fraction)? onProgress,
+  CancelToken? cancel,
 }) async {
   try {
     final form = FormData.fromMap({
@@ -29,6 +30,7 @@ Future<void> uploadFile(
     await api.post<void>(
       '/files/upload',
       data: form,
+      cancelToken: cancel,
       onSendProgress: (sent, total) {
         if (total > 0) onProgress?.call(sent / total);
       },
@@ -47,10 +49,16 @@ typedef Upload = Future<void> Function(
   PickedFile file, {
   String? folderId,
   void Function(double fraction)? onProgress,
+  CancelToken? cancel,
 });
 
 final uploadFileProvider = Provider<Upload>((ref) {
   final api = ref.watch(apiClientProvider);
-  return (file, {folderId, onProgress}) =>
-      uploadFile(api, file, folderId: folderId, onProgress: onProgress);
+  return (file, {folderId, onProgress, cancel}) => uploadFile(
+    api,
+    file,
+    folderId: folderId,
+    onProgress: onProgress,
+    cancel: cancel,
+  );
 });

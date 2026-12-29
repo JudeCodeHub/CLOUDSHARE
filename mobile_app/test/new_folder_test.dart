@@ -83,6 +83,7 @@ Future<void> _open(
   List<String>? uploaded,
   ApiError? uploadError,
   Completer<void>? uploadGate,
+  List<CancelToken>? cancels,
 }) async {
   final api = createApiClient(CookieJar())..httpClientAdapter = server;
   await tester.pumpWidget(
@@ -95,7 +96,9 @@ Future<void> _open(
           file, {
           folderId,
           onProgress,
+          cancel,
         }) async {
+          cancels?.add(cancel!);
           onProgress?.call(0.5);
           await uploadGate?.future;
           if (uploadError != null) throw uploadError;
@@ -209,6 +212,51 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('1 upload failed'), findsNothing);
+  });
+
+  testWidgets('cancels an upload and goes on to the next', (tester) async {
+    final gate = Completer<void>();
+    final cancels = <CancelToken>[];
+    await _open(
+      tester,
+      _FakeServer(),
+      uploadGate: gate,
+      cancels: cancels,
+      picked: [
+        (name: 'a.pdf', path: '/a.pdf', size: 10),
+        (name: 'b.pdf', path: '/b.pdf', size: 10),
+      ],
+    );
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Upload files'));
+    await _tap(tester, find.text('Uploading 1 of 2'));
+
+    await _tap(tester, find.byTooltip('Cancel upload').first);
+    expect(cancels.first.isCancelled, isTrue);
+    expect(find.text('a.pdf'), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('b.pdf'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+  });
+
+  testWidgets('retries a failed upload', (tester) async {
+    final cancels = <CancelToken>[];
+    await _open(
+      tester,
+      _FakeServer(),
+      uploadError: const ApiError('Not enough storage space'),
+      cancels: cancels,
+    );
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Photos and videos'));
+    await _tap(tester, find.text('1 upload failed'));
+
+    await _tap(tester, find.text('Retry'));
+    expect(cancels, hasLength(2));
+    // It failed again, and is listed once
+    expect(find.text('beach.jpg'), findsOneWidget);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {
