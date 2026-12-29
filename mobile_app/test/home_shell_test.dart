@@ -3,6 +3,7 @@ import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
 import 'package:cloudshare/features/drive/drive_contents.dart';
 import 'package:cloudshare/features/drive/drive_folder.dart';
+import 'package:cloudshare/features/drive/folder_path.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,11 @@ final _drive = DriveContents(
   files: const [],
 );
 
+// An app bar with this title; the path below it can repeat the name
+Finder titled(String title) => find.byWidgetPredicate(
+  (widget) => widget is AppBar && (widget.title as Text?)?.data == title,
+);
+
 void main() {
   testWidgets('each tab remembers its place', (tester) async {
     await tester.pumpWidget(
@@ -37,6 +43,9 @@ void main() {
         overrides: [
           currentUserProvider.overrideWithBuild((ref, _) => _user),
           driveProvider.overrideWith((ref, _) => _drive),
+          folderPathProvider.overrideWith(
+            (ref, _) => (name: 'University', parents: <PathPart>[]),
+          ),
         ],
         child: const CloudShareApp(),
       ),
@@ -56,14 +65,28 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
     await tap(tab('Trash'));
-    expect(find.widgetWithText(AppBar, 'University'), findsNothing);
+    expect(titled('University'), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
 
     await tap(tab('Drive'));
-    expect(find.widgetWithText(AppBar, 'University'), findsOneWidget);
+    expect(titled('University'), findsOneWidget);
 
     await tap(tab('Drive'));
     expect(find.text('My Drive'), findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'University'), findsNothing);
+    expect(titled('University'), findsNothing);
+
+    // The phone's back button: up one folder, or from another tab to Drive
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('University'));
+    await tap(tab('Settings'));
+    await back();
+    expect(titled('University'), findsOneWidget);
+
+    await back();
+    expect(titled('My Drive'), findsOneWidget);
   });
 }

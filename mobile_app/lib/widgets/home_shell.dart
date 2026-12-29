@@ -26,30 +26,37 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDrive = shell.currentIndex == 0;
 
-    return Scaffold(
-      body: shell,
-      floatingActionButton: isDrive
-          ? FloatingActionButton(
-              tooltip: 'Add',
-              onPressed: () =>
-                  showMessage(context, 'Adding files comes in step 61'),
-              child: const Icon(LucideIcons.plus, size: 28),
-            )
-          : null,
-      bottomNavigationBar: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: Theme.of(context).dividerColor),
+    // Back on another tab's first screen goes to Drive, not out of the app
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: Scaffold(
+        body: shell,
+        floatingActionButton: isDrive
+            ? FloatingActionButton(
+                tooltip: 'Add',
+                onPressed: () =>
+                    showMessage(context, 'Adding files comes in step 61'),
+                child: const Icon(LucideIcons.plus, size: 28),
+              )
+            : null,
+        bottomNavigationBar: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Theme.of(context).dividerColor),
+            ),
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: _openTab,
-          destinations: [
-            for (final (icon, label) in _tabs)
-              NavigationDestination(icon: Icon(icon), label: label),
-          ],
+          child: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: _openTab,
+            destinations: [
+              for (final (icon, label) in _tabs)
+                NavigationDestination(icon: Icon(icon), label: label),
+            ],
+          ),
         ),
       ),
     );

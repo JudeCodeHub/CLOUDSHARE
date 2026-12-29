@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../widgets/state_views.dart';
+import 'breadcrumbs.dart';
 import 'drive_contents.dart';
 import 'file_row.dart';
 import 'folder_card.dart';
+import 'folder_path.dart';
 
 // My Drive or one folder: folder cards, then files
 class DriveScreen extends ConsumerWidget {
@@ -20,16 +22,22 @@ class DriveScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final drive = ref.watch(driveProvider(folderId));
+    final id = folderId;
+    final path = id == null ? null : ref.watch(folderPathProvider(id)).value;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(folderId == null ? 'My Drive' : title ?? 'Folder'),
+        title: Text(id == null ? 'My Drive' : title ?? path?.name ?? 'Folder'),
+        bottom: id == null ? null : Breadcrumbs(path: path),
       ),
       body: drive.when(
         loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           message: '$error',
-          onRetry: () => ref.invalidate(driveProvider(folderId)),
+          onRetry: () {
+            ref.invalidate(driveProvider(folderId));
+            if (id != null) ref.invalidate(folderPathProvider(id));
+          },
         ),
         data: (contents) => contents.isEmpty
             ? EmptyView(
