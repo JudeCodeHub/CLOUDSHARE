@@ -54,3 +54,11 @@ String formatDuration(Duration duration) {
   final seconds = two(duration.inSeconds % 60);
   return hours > 0 ? '$hours:${two(minutes)}:$seconds' : '$minutes:$seconds';
 }
+
+// The day and time, such as "12 Dec 2026, 09:05"
+String formatDateTime(DateTime date) {
+  String two(int number) => '$number'.padLeft(2, '0');
+  final local = date.toLocal();
+  return '${local.day} ${_months[local.month - 1]} ${local.year}, '
+      '${two(local.hour)}:${two(local.minute)}';
+}

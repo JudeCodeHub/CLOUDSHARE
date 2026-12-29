@@ -6,13 +6,14 @@ import '../../widgets/overlays.dart';
 import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
+import 'item_details.dart';
 
 enum _ItemAction {
   share('Share', LucideIcons.share2, 'Sharing comes soon'),
   download('Download', LucideIcons.download),
   rename('Rename', LucideIcons.pencil, 'Renaming comes soon'),
   move('Move', LucideIcons.folderInput, 'Moving comes soon'),
-  details('Details', LucideIcons.info, 'Details come soon'),
+  details('Details', LucideIcons.info),
   trash('Move to Trash', LucideIcons.trash2, 'Trash comes soon');
 
   const _ItemAction(this.label, this.icon, [this.comingSoon]);
@@ -34,6 +35,8 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
 
   if (action.comingSoon case final message?) {
     showMessage(context, message);
+  } else if (action == _ItemAction.details) {
+    await showFileDetails(context, file);
   } else {
     await downloadFile(context, file);
   }
@@ -51,8 +54,12 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
         if (action != _ItemAction.download) action,
     ],
   );
-  if (action?.comingSoon case final message? when context.mounted) {
+  if (action == null || !context.mounted) return;
+
+  if (action.comingSoon case final message?) {
     showMessage(context, message);
+  } else {
+    await showFolderDetails(context, folder);
   }
 }
 

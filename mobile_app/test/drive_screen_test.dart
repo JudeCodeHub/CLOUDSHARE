@@ -217,6 +217,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Move to Trash'), findsOneWidget);
     expect(find.text('Download'), findsNothing);
+
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Contains'), findsOneWidget);
+    expect(find.text('My Drive'), findsWidgets);
   });
 
   testWidgets('says when there is no connection', (tester) async {
