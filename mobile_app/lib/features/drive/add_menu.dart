@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api_error.dart';
 import '../../widgets/overlays.dart';
+import 'drive_contents.dart';
 import 'new_folder.dart';
 import 'picked_file.dart';
+import 'upload.dart';
 
 enum _AddChoice {
   files('Upload files', LucideIcons.upload),
@@ -45,9 +48,9 @@ Future<void> showAddMenu(BuildContext context, {String? parentId}) async {
 
   switch (choice) {
     case _AddChoice.files:
-      await _pick(context, pickFilesProvider);
+      await _upload(context, pickFilesProvider, parentId);
     case _AddChoice.media:
-      await _pick(context, pickMediaProvider);
+      await _upload(context, pickMediaProvider, parentId);
     case _AddChoice.folder:
       await showNewFolderSheet(context, parentId: parentId);
     case _AddChoice.camera:
@@ -55,19 +58,36 @@ Future<void> showAddMenu(BuildContext context, {String? parentId}) async {
   }
 }
 
-Future<void> _pick(
+// Picks files, then sends them one after another
+Future<void> _upload(
   BuildContext context,
   Provider<Future<List<PickedFile>> Function()> picker,
+  String? folderId,
 ) async {
-  final pick = ProviderScope.containerOf(context).read(picker);
+  final container = ProviderScope.containerOf(context);
+  final List<PickedFile> files;
   try {
-    final files = await pick();
-    if (files.isEmpty || !context.mounted) return;
-    final what = files.length == 1
-        ? files.single.name
-        : '${files.length} files';
-    showMessage(context, 'Picked $what. Uploading comes soon');
+    files = await container.read(picker)();
   } on PlatformException {
     if (context.mounted) showMessage(context, "Couldn't open the picker");
+    return;
   }
+  if (files.isEmpty) return;
+
+  final upload = container.read(uploadFileProvider);
+  var message = files.length == 1
+      ? 'Uploaded ${files.single.name}'
+      : 'Uploaded ${files.length} files';
+  for (final file in files) {
+    if (context.mounted) showMessage(context, 'Uploading ${file.name}…');
+    try {
+      await upload(file, folderId: folderId);
+    } on ApiError catch (error) {
+      message = "Couldn't upload ${file.name}: ${error.message}";
+      break;
+    }
+  }
+  // Every open screen, as folder counts change too
+  container.invalidate(driveProvider);
+  if (context.mounted) showMessage(context, message);
 }
