@@ -169,7 +169,11 @@ class DriveScreen extends ConsumerWidget {
       itemBuilder: (context, index) => index < contents.files.length
           ? FileRow(
               file: contents.files[index],
-              onTap: () => openPreview(context, contents.files[index]),
+              onTap: () => openPreview(
+                context,
+                contents.files[index],
+                among: contents.files,
+              ),
             )
           : _more(ref, contents),
     );
@@ -193,7 +197,11 @@ class DriveScreen extends ConsumerWidget {
           itemCount: contents.files.length,
           itemBuilder: (context, index) => FileTile(
             file: contents.files[index],
-            onTap: () => openPreview(context, contents.files[index]),
+            onTap: () => openPreview(
+              context,
+              contents.files[index],
+              among: contents.files,
+            ),
           ),
         ),
       ),

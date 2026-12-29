@@ -10,39 +10,112 @@ import 'file_kind.dart';
 import 'image_preview.dart';
 import 'preview_link.dart';
 
-// Covers the whole app, with the bottom bar too
-Future<void> openPreview(BuildContext context, DriveFile file) {
+// SVG is a drawing that Flutter's image widget can't read
+bool _isPicture(DriveFile file) =>
+    FileKind.of(file.mimeType) == FileKind.image &&
+    file.mimeType != 'image/svg+xml';
+
+// Covers the whole app; a picture can be swiped to the others among these
+Future<void> openPreview(
+  BuildContext context,
+  DriveFile file, {
+  List<DriveFile> among = const [],
+}) {
+  final pictures = among.where(_isPicture).toList();
+  final index = pictures.indexWhere((other) => other.id == file.id);
+
   return Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(builder: (context) => PreviewScreen(file: file)),
+    MaterialPageRoute<void>(
+      builder: (context) => index == -1
+          ? PreviewScreen(files: [file])
+          : PreviewScreen(files: pictures, initialIndex: index),
+    ),
   );
 }
 
-// One file, full screen; each kind of file gets its own viewer here
-class PreviewScreen extends ConsumerWidget {
-  const PreviewScreen({super.key, required this.file});
+// Full screen, one file to a page
+class PreviewScreen extends StatefulWidget {
+  const PreviewScreen({super.key, required this.files, this.initialIndex = 0});
+
+  final List<DriveFile> files;
+  final int initialIndex;
+
+  @override
+  State<PreviewScreen> createState() => _PreviewScreenState();
+}
+
+class _PreviewScreenState extends State<PreviewScreen> {
+  late final _pages = PageController(initialPage: widget.initialIndex);
+  late int _index = widget.initialIndex;
+  bool _isHeld = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.files.length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.files[_index].name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                // Gets the pictures on both sides ready
+                allowImplicitScrolling: true,
+                physics: _isHeld ? const NeverScrollableScrollPhysics() : null,
+                onPageChanged: (index) => setState(() => _index = index),
+                itemCount: count,
+                itemBuilder: (context, index) => _FilePreview(
+                  file: widget.files[index],
+                  onHeld: (isHeld) => setState(() => _isHeld = isHeld),
+                ),
+              ),
+            ),
+            if (count > 1)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  '${_index + 1} of $count · swipe for more',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Each kind of file gets its own viewer here
+class _FilePreview extends ConsumerWidget {
+  const _FilePreview({required this.file, required this.onHeld});
 
   final DriveFile file;
+  final ValueChanged<bool> onHeld;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final link = ref.watch(previewLinkProvider(file.id));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: link.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => _problem(ref, error),
-        data: (link) => switch (FileKind.of(file.mimeType)) {
-          // SVG is a drawing that Flutter's image widget can't read
-          FileKind.image when file.mimeType != 'image/svg+xml' => ImagePreview(
-            file: file,
-            url: link.previewUrl,
-          ),
-          _ => _noPreview(),
-        },
-      ),
+    return link.when(
+      loading: () => const LoadingView(),
+      error: (error, _) => _problem(ref, error),
+      data: (link) => _isPicture(file)
+          ? ImagePreview(file: file, url: link.previewUrl, onHeld: onHeld)
+          : _noPreview(),
     );
   }
 
