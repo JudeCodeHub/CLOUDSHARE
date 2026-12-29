@@ -159,6 +159,18 @@ void main() {
     );
   });
 
+  testWidgets('selecting hides the tabs and the + button', (tester) async {
+    await _open(tester, _FakeServer());
+    await tester.longPress(find.text('University'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    await _tap(tester, find.byTooltip('Stop selecting'));
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
   testWidgets('the + button offers what can be added', (tester) async {
     final uploaded = <String>[];
     await _open(tester, _FakeServer(), uploaded: uploaded);

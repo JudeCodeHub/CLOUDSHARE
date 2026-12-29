@@ -10,6 +10,7 @@ import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
 import 'drive_contents.dart';
+import 'drive_folder.dart';
 import 'drive_skeleton.dart';
 import 'file_row.dart';
 import 'file_tile.dart';
@@ -17,6 +18,8 @@ import 'folder_card.dart';
 import 'folder_path.dart';
 import 'item_actions.dart';
 import 'preview_screen.dart';
+import 'selection.dart';
+import 'selection_bars.dart';
 import 'sort_order.dart';
 import 'view_choice.dart';
 
@@ -37,12 +40,27 @@ class DriveScreen extends ConsumerWidget {
     final error = folder?.error;
     // Deleted or moved to Trash, perhaps on another device
     final isGone = error is ApiError && error.status == 404;
+    final selection = _selection(ref);
+    final choice = ref.read(selectionProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(id == null ? 'My Drive' : title ?? path?.name ?? 'Folder'),
-        bottom: id == null || isGone ? null : Breadcrumbs(path: path),
-      ),
+    final screen = Scaffold(
+      appBar: selection != null
+          ? SelectionAppBar(
+              count: selection.files.length + selection.folders.length,
+              onClose: choice.clear,
+              onSelectAll: () => choice.toggleAll(
+                folderId,
+                files: {...?drive.value?.files.map((file) => file.id)},
+                folders: {...?drive.value?.folders.map((folder) => folder.id)},
+              ),
+            )
+          : AppBar(
+              title: Text(
+                id == null ? 'My Drive' : title ?? path?.name ?? 'Folder',
+              ),
+              bottom: id == null || isGone ? null : Breadcrumbs(path: path),
+            ),
+      bottomNavigationBar: selection == null ? null : const SelectionActions(),
       body: isGone
           ? _gone(context)
           : drive.when(
@@ -70,6 +88,21 @@ class DriveScreen extends ConsumerWidget {
               ),
             ),
     );
+
+    // Back stops selecting before it leaves the folder
+    return PopScope(
+      canPop: selection == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) choice.clear();
+      },
+      child: screen,
+    );
+  }
+
+  // Only if it was made on this screen
+  Selection? _selection(WidgetRef ref) {
+    final selection = ref.watch(selectionProvider);
+    return selection?.folderId == folderId ? selection : null;
   }
 
   Widget _problem(WidgetRef ref, Object error) {
@@ -164,20 +197,76 @@ class DriveScreen extends ConsumerWidget {
   }
 
   Widget _rows(WidgetRef ref, DriveContents contents) {
+    final selection = _selection(ref);
+    final choice = ref.read(selectionProvider.notifier);
+
     return SliverList.builder(
       // One extra row under the files while there are more
       itemCount: contents.files.length + (contents.hasMore ? 1 : 0),
       itemBuilder: (context, index) => index < contents.files.length
-          ? FileRow(
-              file: contents.files[index],
-              onMore: () => showFileActions(context, contents.files[index]),
-              onTap: () => openPreview(
-                context,
-                contents.files[index],
-                among: contents.files,
-              ),
-            )
+          ? _row(context, contents, index, selection, choice)
           : _more(ref, contents),
+    );
+  }
+
+  Widget _card(
+    BuildContext context,
+    DriveFolder folder,
+    Selection? selection,
+    SelectionChoice choice,
+  ) {
+    void tick() => choice.toggle(folderId, folder: folder.id);
+
+    return FolderCard(
+      folder: folder,
+      isSelected: selection?.folders.contains(folder.id),
+      onMore: () => showFolderActions(context, folder),
+      onTap: selection != null
+          ? tick
+          : () => context.push(Routes.folder(folder.id), extra: folder.name),
+      onLongPress: tick,
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    DriveContents contents,
+    int index,
+    Selection? selection,
+    SelectionChoice choice,
+  ) {
+    final file = contents.files[index];
+    void tick() => choice.toggle(folderId, fileId: file.id);
+
+    return FileRow(
+      file: file,
+      isSelected: selection?.files.contains(file.id),
+      onMore: () => showFileActions(context, file),
+      onTap: selection != null
+          ? tick
+          : () => openPreview(context, file, among: contents.files),
+      onLongPress: tick,
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    DriveContents contents,
+    int index,
+    Selection? selection,
+    SelectionChoice choice,
+  ) {
+    final file = contents.files[index];
+    void tick() => choice.toggle(folderId, fileId: file.id);
+
+    return FileTile(
+      file: file,
+      isSelected: selection?.files.contains(file.id),
+      onMore: () => showFileActions(context, file),
+      onTap: selection != null
+          ? tick
+          : () => openPreview(context, file, among: contents.files),
+      onLongPress: tick,
     );
   }
 
@@ -197,14 +286,12 @@ class DriveScreen extends ConsumerWidget {
             mainAxisExtent: FileTile.heightFor(context),
           ),
           itemCount: contents.files.length,
-          itemBuilder: (context, index) => FileTile(
-            file: contents.files[index],
-            onMore: () => showFileActions(context, contents.files[index]),
-            onTap: () => openPreview(
-              context,
-              contents.files[index],
-              among: contents.files,
-            ),
+          itemBuilder: (context, index) => _tile(
+            context,
+            contents,
+            index,
+            _selection(ref),
+            ref.read(selectionProvider.notifier),
           ),
         ),
       ),
@@ -289,14 +376,11 @@ class DriveScreen extends ConsumerWidget {
                 mainAxisExtent: FolderCard.heightFor(context),
               ),
               itemCount: contents.folders.length,
-              itemBuilder: (context, index) => FolderCard(
-                folder: contents.folders[index],
-                onMore: () =>
-                    showFolderActions(context, contents.folders[index]),
-                onTap: () {
-                  final folder = contents.folders[index];
-                  context.push(Routes.folder(folder.id), extra: folder.name);
-                },
+              itemBuilder: (context, index) => _card(
+                context,
+                contents.folders[index],
+                _selection(ref),
+                ref.read(selectionProvider.notifier),
               ),
             ),
           ),

@@ -4,16 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import 'drive_file.dart';
 import 'file_kind.dart';
+import 'selection_bars.dart';
 import 'thumbnails.dart';
 
 // One file in a list: its icon, name, size and date
 class FileRow extends StatelessWidget {
-  const FileRow({super.key, required this.file, this.onTap, this.onMore});
+  const FileRow({
+    super.key,
+    required this.file,
+    this.onTap,
+    this.onMore,
+    this.onLongPress,
+    this.isSelected,
+  });
 
   final DriveFile file;
   final VoidCallback? onTap;
   // Opens the file's actions; without it there is no button
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
+  // Null while not selecting
+  final bool? isSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +54,12 @@ class FileRow extends StatelessWidget {
         '${formatSize(file.size)} · ${formatDate(file.createdAt)}',
         style: theme.textTheme.bodySmall,
       ),
-      trailing: onMore == null
+      trailing: isSelected != null
+          ? Padding(
+              padding: const EdgeInsets.only(right: 13),
+              child: SelectionMark(isSelected: isSelected!),
+            )
+          : onMore == null
           ? null
           : IconButton(
               tooltip: 'More for ${file.name}',
@@ -51,7 +67,13 @@ class FileRow extends StatelessWidget {
               onPressed: onMore,
             ),
       contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      selected: isSelected ?? false,
+      selectedTileColor: theme.colorScheme.primaryContainer.withValues(
+        alpha: 0.4,
+      ),
+      selectedColor: theme.colorScheme.onSurface,
       onTap: onTap,
+      onLongPress: onLongPress,
     );
   }
 }
