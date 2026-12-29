@@ -1,3 +1,4 @@
+import { io as connect } from "socket.io-client";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -5,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
-import { startTestServer } from "./helpers.js";
+import { eventually, startTestServer } from "./helpers.js";
 
 let server;
 let directory;
@@ -112,6 +113,31 @@ test("selected items can be moved, but not into themselves", async () => {
   assert.equal((await move(items, target.id)).status, 200);
   assert.deepEqual(await names(user), [["Target"], []]);
   assert.deepEqual(await names(user, target.id), [["Outer"], ["loose.txt"]]);
+});
+
+test("a change is announced to its owner only", async () => {
+  const listen = async (user) => {
+    const socket = connect(server.baseUrl, {
+      path: "/api/socket.io",
+      transports: ["websocket"],
+      extraHeaders: { cookie: user.getCookie() },
+    });
+    const heard = [];
+    socket.on("changed", () => heard.push("changed"));
+    await new Promise((resolve) => socket.on("connect", resolve));
+    return { socket, heard };
+  };
+  const owner = await server.createUser();
+  const mine = await listen(owner);
+  const theirs = await listen(await server.createUser());
+
+  await owner.get("/api/folders");
+  await owner.createFolder("New");
+  await eventually(() => mine.heard.length > 0);
+  assert.equal(mine.heard.length, 1);
+  assert.equal(theirs.heard.length, 0);
+  mine.socket.close();
+  theirs.socket.close();
 });
 
 test("a ZIP can also be downloaded from an address", async () => {
