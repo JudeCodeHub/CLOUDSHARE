@@ -6,6 +6,7 @@ import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/drive/drive_screen.dart';
+import 'package:cloudshare/features/drive/drive_skeleton.dart';
 import 'package:cloudshare/features/drive/file_row.dart';
 import 'package:cloudshare/features/drive/file_tile.dart';
 import 'package:cloudshare/features/drive/folder_card.dart';
@@ -117,6 +118,24 @@ void main() {
       '/folders?parent_id=null&sort=date_desc',
       '/files?folder_id=null&sort=date_desc&limit=50&offset=0',
     ]);
+  });
+
+  testWidgets('shows grey shapes while loading', (tester) async {
+    final api = createApiClient(CookieJar())..httpClientAdapter = _FakeServer();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => null),
+        ],
+        child: MaterialApp(theme: lightTheme(), home: const DriveScreen()),
+      ),
+    );
+    expect(find.byType(DriveSkeleton), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(DriveSkeleton), findsNothing);
   });
 
   testWidgets('says when the drive is empty', (tester) async {
