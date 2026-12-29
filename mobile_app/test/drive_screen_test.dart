@@ -22,6 +22,9 @@ import 'package:material_ui/material_ui.dart';
 class _FakeServer implements HttpClientAdapter {
   bool isBroken = false;
   bool isEmpty = false;
+  bool isOffline = false;
+  // The folder was deleted somewhere else
+  bool isGone = false;
   // How many files there are; above one they are numbered
   int fileCount = 1;
   final asked = <String>[];
@@ -33,6 +36,21 @@ class _FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     asked.add('${options.path}?${options.uri.query}');
+    if (isOffline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'no network',
+      );
+    }
+    if (isGone && options.path == '/folders/f1') {
+      return ResponseBody.fromString(
+        jsonEncode({'error': 'Folder not found'}),
+        404,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     final folder = {
       'id': 'f1',
       'name': 'University',
@@ -153,6 +171,54 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('notes.pdf'), findsOneWidget);
+  });
+
+  testWidgets('says when there is no connection', (tester) async {
+    final server = _FakeServer()..isOffline = true;
+    await _open(tester, server);
+    expect(find.text('No connection'), findsOneWidget);
+
+    server.isOffline = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('notes.pdf'), findsOneWidget);
+  });
+
+  testWidgets('leaves a folder that was deleted elsewhere', (tester) async {
+    final api = createApiClient(CookieJar())
+      ..httpClientAdapter = (_FakeServer()..isGone = true);
+    final router = GoRouter(
+      initialLocation: '/folder/f1',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const DriveScreen(),
+          routes: [
+            GoRoute(
+              path: 'folder/:id',
+              builder: (context, state) =>
+                  DriveScreen(folderId: state.pathParameters['id']),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => null),
+        ],
+        child: MaterialApp.router(theme: lightTheme(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Folder not found'), findsOneWidget);
+
+    await tester.tap(find.text('Back to My Drive'));
+    await tester.pumpAndSettle();
+    expect(titled('My Drive'), findsOneWidget);
   });
 
   testWidgets('opens a folder, then one inside it, and goes back', (
