@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../widgets/state_views.dart';
 import 'drive_file.dart';
 import 'file_kind.dart';
+import 'image_preview.dart';
 import 'preview_link.dart';
 
 // Covers the whole app, with the bottom bar too
@@ -33,7 +34,14 @@ class PreviewScreen extends ConsumerWidget {
       body: link.when(
         loading: () => const LoadingView(),
         error: (error, _) => _problem(ref, error),
-        data: (_) => _noPreview(),
+        data: (link) => switch (FileKind.of(file.mimeType)) {
+          // SVG is a drawing that Flutter's image widget can't read
+          FileKind.image when file.mimeType != 'image/svg+xml' => ImagePreview(
+            file: file,
+            url: link.previewUrl,
+          ),
+          _ => _noPreview(),
+        },
       ),
     );
   }
