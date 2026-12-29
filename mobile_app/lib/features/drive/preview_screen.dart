@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
 import '../../core/format.dart';
+import '../../widgets/app_button.dart';
 import '../../widgets/state_views.dart';
+import 'download.dart';
 import 'drive_file.dart';
 import 'file_kind.dart';
 import 'image_preview.dart';
@@ -95,8 +97,28 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
+            _actions(context, widget.files[_index]),
           ],
         ),
+      ),
+    );
+  }
+
+  // What can be done with the file that is showing
+  Widget _actions(BuildContext context, DriveFile file) {
+    return TextButton(
+      onPressed: () => downloadFile(context, file),
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        minimumSize: const Size(72, 56),
+      ),
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Icon(LucideIcons.download, size: 22),
+          Text('Download', style: TextStyle(fontSize: 12)),
+        ],
       ),
     );
   }
@@ -129,7 +151,7 @@ class _FilePreview extends ConsumerWidget {
           fileId: file.id,
           url: link.previewUrl,
         ),
-        _ => _noPreview(),
+        _ => _noPreview(context),
       },
     );
   }
@@ -146,7 +168,7 @@ class _FilePreview extends ConsumerWidget {
   }
 
   // Such as "ZIP · 14 MB"
-  Widget _noPreview() {
+  Widget _noPreview(BuildContext context) {
     final dot = file.name.lastIndexOf('.');
     final type = dot == -1 ? 'File' : file.name.substring(dot + 1);
 
@@ -154,6 +176,14 @@ class _FilePreview extends ConsumerWidget {
       icon: FileKind.of(file.mimeType).icon,
       title: 'No preview for this file',
       message: '${type.toUpperCase()} · ${formatSize(file.size)}',
+      action: SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          label: 'Download file',
+          icon: LucideIcons.download,
+          onPressed: () => downloadFile(context, file),
+        ),
+      ),
     );
   }
 }

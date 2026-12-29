@@ -1,17 +1,23 @@
 package com.judecodehub.cloudshare
 
+import android.Manifest
+import android.app.DownloadManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.UUID
 import kotlin.concurrent.thread
 
-// Hands files that other apps share with CloudShare over to Flutter
+// Takes files shared by other apps, and saves downloads to the phone
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pending: Intent? = null
@@ -26,6 +32,10 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudshare/shared")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudshare/downloads")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "download") download(call, result) else result.notImplemented()
+            }
         channel?.setMethodCallHandler { call, result ->
             if (call.method != "take") {
                 result.notImplemented()
@@ -42,6 +52,32 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(copied) }
                 }
             }
+        }
+    }
+
+    private fun download(call: MethodCall, result: MethodChannel.Result) {
+        // Only Android 9 and older ask before saving to Downloads
+        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(permission), 1)
+            result.error("permission", "Storage access is needed", null)
+            return
+        }
+        try {
+            val name = File(call.argument<String>("name")!!).name
+            val request = DownloadManager.Request(Uri.parse(call.argument<String>("url")!!))
+                .setTitle(name)
+                .setMimeType(call.argument<String>("type"))
+                .setNotificationVisibility(
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
+                )
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            getSystemService(DownloadManager::class.java).enqueue(request)
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("download", error.message, null)
         }
     }
 
