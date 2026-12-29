@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'drive_file.dart';
@@ -6,16 +9,19 @@ import 'thumbnails.dart';
 
 // One file in the grid: its picture or type icon, with the name under it
 class FileTile extends StatelessWidget {
-  const FileTile({super.key, required this.file, this.onTap});
+  const FileTile({super.key, required this.file, this.onTap, this.onMore});
 
   final DriveFile file;
   final VoidCallback? onTap;
+  // Opens the file's actions; without it there is no button
+  final VoidCallback? onMore;
 
   static const _pictureHeight = 96.0;
 
   // The tile's height, which grows with the phone's text size
   static double heightFor(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(20) + _pictureHeight + 22;
+      // Never less than a finger needs for the button beside the name
+      max(48, MediaQuery.textScalerOf(context).scale(20) + 22) + _pictureHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -43,17 +49,28 @@ class FileTile extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 11),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    file.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(fontSize: 13),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 11),
+                      child: Text(
+                        file.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  if (onMore != null)
+                    IconButton(
+                      tooltip: 'More for ${file.name}',
+                      icon: const Icon(LucideIcons.ellipsisVertical, size: 18),
+                      onPressed: onMore,
+                    ),
+                ],
               ),
             ),
           ],
