@@ -45,16 +45,21 @@ Future<void> showAddMenu(BuildContext context, {String? parentId}) async {
 
   switch (choice) {
     case _AddChoice.files:
-      await _pickFiles(context);
+      await _pick(context, pickFilesProvider);
+    case _AddChoice.media:
+      await _pick(context, pickMediaProvider);
     case _AddChoice.folder:
       await showNewFolderSheet(context, parentId: parentId);
-    case _AddChoice.media || _AddChoice.camera:
+    case _AddChoice.camera:
       showMessage(context, choice.comingSoon!);
   }
 }
 
-Future<void> _pickFiles(BuildContext context) async {
-  final pick = ProviderScope.containerOf(context).read(pickFilesProvider);
+Future<void> _pick(
+  BuildContext context,
+  Provider<Future<List<PickedFile>> Function()> picker,
+) async {
+  final pick = ProviderScope.containerOf(context).read(picker);
   try {
     final files = await pick();
     if (files.isEmpty || !context.mounted) return;
@@ -63,6 +68,6 @@ Future<void> _pickFiles(BuildContext context) async {
         : '${files.length} files';
     showMessage(context, 'Picked $what. Uploading comes soon');
   } on PlatformException {
-    if (context.mounted) showMessage(context, "Couldn't open your files");
+    if (context.mounted) showMessage(context, "Couldn't open the picker");
   }
 }
