@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/api_error.dart';
 import 'app_button.dart';
 
 // For a screen with nothing to show
@@ -65,6 +66,22 @@ class ErrorView extends StatelessWidget {
     this.title = 'Something went wrong',
     this.icon = LucideIcons.circleAlert,
   });
+
+  // Says when it was the connection that failed, lost or too slow
+  factory ErrorView.of(
+    Object error, {
+    Key? key,
+    required VoidCallback onRetry,
+  }) {
+    final isOffline = error is ApiError && error.isOffline;
+    return ErrorView(
+      key: key,
+      title: isOffline ? 'No connection' : 'Something went wrong',
+      icon: isOffline ? LucideIcons.wifiOff : LucideIcons.circleAlert,
+      message: '$error',
+      onRetry: onRetry,
+    );
+  }
 
   final String title;
   final String message;

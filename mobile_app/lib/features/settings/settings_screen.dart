@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/overlays.dart';
 import '../../widgets/user_avatar.dart';
 import '../auth/current_user.dart';
 import '../auth/user.dart';
@@ -66,7 +65,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       '${formatSize(user.storageLimit)}',
             onTap: () => context.push(Routes.storage),
           ),
-          _row(LucideIcons.userX, 'Delete account', isDanger: true),
+          _row(
+            LucideIcons.userX,
+            'Delete account',
+            isDanger: true,
+            onTap: () => context.push(Routes.deleteAccount),
+          ),
           const SizedBox(height: 16),
           AppButton(
             label: 'Log out',
@@ -151,13 +155,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  // Rows without a screen yet say so
+  // A line that opens one part of the account
   Widget _row(
     IconData icon,
     String label, {
     String? value,
     bool isDanger = false,
-    VoidCallback? onTap,
+    required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
     final color = isDanger
@@ -179,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const Icon(LucideIcons.chevronRight, size: 18),
         ],
       ),
-      onTap: onTap ?? () => showMessage(context, '$label comes soon'),
+      onTap: onTap,
     );
   }
 }

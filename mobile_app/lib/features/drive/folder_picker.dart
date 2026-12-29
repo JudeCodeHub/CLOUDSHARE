@@ -83,8 +83,8 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
         body: drive.when(
           skipError: drive.hasValue,
           loading: () => const LoadingView(),
-          error: (error, _) => ErrorView(
-            message: '$error',
+          error: (error, _) => ErrorView.of(
+            error,
             onRetry: () => ref.invalidate(driveProvider(id)),
           ),
           data: (contents) => _list([

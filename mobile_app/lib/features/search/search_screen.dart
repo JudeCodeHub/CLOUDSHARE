@@ -95,8 +95,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return results.when(
       skipError: results.hasValue,
       loading: () => const LoadingView(),
-      error: (error, _) => ErrorView(
-        message: '$error',
+      error: (error, _) => ErrorView.of(
+        error,
         onRetry: () => ref.invalidate(searchProvider(_text)),
       ),
       data: _list,

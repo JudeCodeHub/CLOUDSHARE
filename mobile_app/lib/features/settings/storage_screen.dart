@@ -10,6 +10,8 @@ import '../../widgets/state_views.dart';
 import '../auth/current_user.dart';
 import '../auth/user.dart';
 import '../drive/file_kind.dart';
+import 'plan_card.dart';
+import 'plan_usage.dart';
 import 'storage.dart';
 
 const _kinds = {
@@ -19,7 +21,7 @@ const _kinds = {
   'other': ('Other', FileKind.archive),
 };
 
-// The plan and what counts towards it come in the next step
+// The space used by each kind of file, then the plan
 class StorageScreen extends ConsumerStatefulWidget {
   const StorageScreen({super.key});
 
@@ -38,7 +40,9 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   }
 
   Future<void> _reload() async {
-    ref.invalidate(storageProvider);
+    ref
+      ..invalidate(storageProvider)
+      ..invalidate(planUsageProvider);
     await Future.wait([
       ref.read(currentUserProvider.notifier).refresh(),
       // A failure shows on the screen
@@ -60,13 +64,14 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
-            children: [_usage(user, details)],
+            children: [
+              _usage(user, details),
+              const SizedBox(height: 12),
+              PlanCard(plan: user.plan),
+            ],
           ),
         ),
-        AsyncError(:final error) => ErrorView(
-          message: '$error',
-          onRetry: _reload,
-        ),
+        AsyncError(:final error) => ErrorView.of(error, onRetry: _reload),
         _ => const LoadingView(),
       },
     );

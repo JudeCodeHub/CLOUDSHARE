@@ -12,6 +12,7 @@ import '../features/auth/welcome_screen.dart';
 import '../features/drive/drive_screen.dart';
 import '../features/drive/uploads_screen.dart';
 import '../features/search/search_screen.dart';
+import '../features/settings/delete_account_screen.dart';
 import '../features/settings/devices_screen.dart';
 import '../features/settings/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -37,6 +38,7 @@ abstract final class Routes {
   static const profile = '/settings/profile';
   static const devices = '/settings/devices';
   static const storage = '/settings/storage';
+  static const deleteAccount = '/settings/delete';
   static const uploads = '/uploads';
 }
 
@@ -138,6 +140,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'storage',
                     builder: (context, state) => const StorageScreen(),
+                  ),
+                  GoRoute(
+                    path: 'delete',
+                    builder: (context, state) => const DeleteAccountScreen(),
                   ),
                 ],
               ),
