@@ -85,6 +85,12 @@ Future<void> _open(WidgetTester tester, _FakeServer server) async {
   await tester.pumpAndSettle();
 }
 
+// The + button, then New folder in its menu
+Future<void> _openSheet(WidgetTester tester) async {
+  await _tap(tester, find.byType(FloatingActionButton));
+  await _tap(tester, find.text('New folder'));
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -100,11 +106,23 @@ void main() {
     expect(searchIcons('zzzz'), isEmpty);
   });
 
+  testWidgets('the + button offers what can be added', (tester) async {
+    await _open(tester, _FakeServer());
+    await _tap(tester, find.byType(FloatingActionButton));
+
+    expect(find.text('Add to My Drive'), findsOneWidget);
+    for (final label in ['Upload files', 'Photos and videos', 'New folder']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await _tap(tester, find.text('Take a photo'));
+    expect(find.text('The camera comes soon'), findsOneWidget);
+  });
+
   testWidgets('creates a folder with a colour and icon', (tester) async {
     final server = _FakeServer();
     await _open(tester, server);
 
-    await _tap(tester, find.byType(FloatingActionButton));
+    await _openSheet(tester);
     await _tap(tester, find.text('Create folder'));
     expect(find.text('Name is required'), findsOneWidget);
 
@@ -131,7 +149,7 @@ void main() {
     await _open(tester, server);
     await _tap(tester, find.text('University'));
 
-    await _tap(tester, find.byType(FloatingActionButton));
+    await _openSheet(tester);
     await tester.enterText(find.byType(TextFormField), 'Notes');
     await _tap(tester, find.text('Create folder'));
     expect(find.text('Too many folders'), findsOneWidget);
