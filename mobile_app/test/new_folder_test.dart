@@ -23,12 +23,13 @@ const _user = User(
   email: 'sam@example.com',
   plan: 'free',
   storageUsed: 0,
-  storageLimit: 1,
+  storageLimit: 1000,
   hasPassword: true,
 );
 
 class _FakeServer implements HttpClientAdapter {
   bool isBroken = false;
+  int storageUsed = 0;
   final created = <Object?>[];
 
   ResponseBody _reply(Object body, [int status = 200]) {
@@ -51,6 +52,19 @@ class _FakeServer implements HttpClientAdapter {
       if (isBroken) return _reply({'error': 'Too many folders'}, 400);
       created.add(options.data);
       return _reply({}, 201);
+    }
+    if (options.path == '/auth/me') {
+      return _reply({
+        'user': {
+          'id': _user.id,
+          'name': _user.name,
+          'email': _user.email,
+          'plan': _user.plan,
+          'storage_used': storageUsed,
+          'storage_limit': _user.storageLimit,
+          'has_password': true,
+        },
+      });
     }
     if (options.path == '/folders/f1') {
       return _reply({
@@ -257,6 +271,17 @@ void main() {
     expect(cancels, hasLength(2));
     // It failed again, and is listed once
     expect(find.text('beach.jpg'), findsOneWidget);
+  });
+
+  testWidgets('says when the storage is full, without sending', (tester) async {
+    final uploaded = <String>[];
+    await _open(tester, _FakeServer()..storageUsed = 998, uploaded: uploaded);
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Photos and videos'));
+    await _tap(tester, find.text('1 upload failed'));
+
+    expect(find.text('Not enough storage space (2 B free)'), findsOneWidget);
+    expect(uploaded, isEmpty);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {

@@ -9,6 +9,7 @@ import '../auth/current_user.dart';
 import 'drive_contents.dart';
 import 'picked_file.dart';
 import 'upload.dart';
+import 'upload_limits.dart';
 
 enum UploadState { waiting, uploading, done, failed }
 
@@ -124,11 +125,24 @@ class Uploads extends Notifier<List<UploadItem>> {
 
   Future<void> _run() async {
     _isRunning = true;
+    final account = ref.read(currentUserProvider.notifier);
+    // The plan or the free space may have changed on the website
+    await account.refresh();
     while (true) {
       final item = state
           .where((item) => item.status == UploadState.waiting)
           .firstOrNull;
       if (item == null) break;
+
+      // Said at once, rather than after sending a file that will be refused
+      final tooMuch = checkLimits(
+        item.file,
+        ref.read(currentUserProvider).value,
+      );
+      if (tooMuch != null) {
+        _fail(item.id, tooMuch);
+        continue;
+      }
 
       _change(item.id, (it) => it.copyWith(status: UploadState.uploading));
       final token = CancelToken();
@@ -143,6 +157,7 @@ class Uploads extends Notifier<List<UploadItem>> {
               _change(item.id, (it) => it.copyWith(fraction: fraction)),
         );
         _change(item.id, (it) => it.copyWith(status: UploadState.done));
+        await account.refresh();
       } on ApiError catch (error) {
         _fail(item.id, error.message);
       } on FileSystemException {

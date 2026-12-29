@@ -33,6 +33,17 @@ class CurrentUser extends AsyncNotifier<User?> {
     return user;
   }
 
+  // Gets the latest plan and storage, keeping what is there if it can't
+  Future<void> refresh() async {
+    try {
+      final user = await fetchCurrentUser(ref.read(apiClientProvider));
+      // Not if someone logged out or in while it was asking
+      if (user != null && user.id == state.value?.id) state = AsyncData(user);
+    } on ApiError catch (error) {
+      debugPrint('Could not refresh the account: $error');
+    }
+  }
+
   // Works without a connection too
   Future<void> logOut() async {
     final api = ref.read(apiClientProvider);
