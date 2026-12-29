@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/core/api_client.dart';
@@ -12,6 +11,7 @@ import 'package:cloudshare/features/drive/picked_file.dart';
 import 'package:cloudshare/features/drive/upload.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -293,6 +293,27 @@ void main() {
 
     expect(find.text('Not enough storage space (2 B free)'), findsOneWidget);
     expect(uploaded, isEmpty);
+  });
+
+  testWidgets('asks before uploading shared files', (tester) async {
+    const channel = MethodChannel('cloudshare/shared');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => {
+        'files': [
+          {'name': 'cv.pdf', 'path': '/cv.pdf', 'size': 3},
+        ],
+      },
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final uploaded = <String>[];
+    await _open(tester, _FakeServer(), uploaded: uploaded);
+
+    expect(find.text('Upload 1 file'), findsOneWidget);
+    expect(uploaded, isEmpty);
+    await _tap(tester, find.text('Upload to My Drive'));
+    expect(uploaded, ['cv.pdf in null']);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {

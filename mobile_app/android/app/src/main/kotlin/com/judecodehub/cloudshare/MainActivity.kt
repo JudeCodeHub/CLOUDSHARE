@@ -1,5 +1,98 @@
 package com.judecodehub.cloudshare
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.UUID
+import kotlin.concurrent.thread
 
-class MainActivity : FlutterActivity()
+// Hands files that other apps share with CloudShare over to Flutter
+class MainActivity : FlutterActivity() {
+    private var channel: MethodChannel? = null
+    private var pending: Intent? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Not again after a restart or when reopened from the recent apps
+        val isOld = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !isOld) keep(intent)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudshare/shared")
+        channel?.setMethodCallHandler { call, result ->
+            if (call.method != "take") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val share = pending
+            pending = null
+            if (share == null) {
+                result.success(null)
+            } else {
+                // Copying a big file would freeze the screen on the main thread
+                thread {
+                    val copied = copy(share)
+                    runOnUiThread { result.success(copied) }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (keep(intent)) channel?.invokeMethod("arrived", null)
+    }
+
+    private fun keep(intent: Intent): Boolean {
+        val isShare = intent.action == Intent.ACTION_SEND ||
+            intent.action == Intent.ACTION_SEND_MULTIPLE
+        if (isShare) pending = intent
+        return isShare
+    }
+
+    @Suppress("DEPRECATION")
+    private fun urisOf(share: Intent): List<Uri> =
+        if (share.action == Intent.ACTION_SEND_MULTIPLE) {
+            share.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+        } else {
+            listOfNotNull(share.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+        }
+
+    private fun copy(share: Intent): Map<String, Any> {
+        val files = urisOf(share).mapNotNull { copyOne(it) }
+        return mapOf("files" to files)
+    }
+
+    private fun copyOne(uri: Uri): Map<String, Any>? {
+        // Never a path into this app's own private files
+        val isOurs = uri.authority?.startsWith(packageName) == true
+        if (uri.scheme != "content" || isOurs) return null
+        return try {
+            // Only the last part, so a name can't point outside the folder
+            val name = File(nameOf(uri)).name
+            val folder = File(cacheDir, "shared/${UUID.randomUUID()}").apply { mkdirs() }
+            val target = File(folder, name)
+            contentResolver.openInputStream(uri)!!.use { input ->
+                target.outputStream().use { input.copyTo(it) }
+            }
+            mapOf("name" to name, "path" to target.path, "size" to target.length())
+        } catch (error: Exception) {
+            null
+        }
+    }
+
+    private fun nameOf(uri: Uri): String {
+        val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
+        contentResolver.query(uri, columns, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0)?.let { return it }
+        }
+        return "Shared file"
+    }
+}
