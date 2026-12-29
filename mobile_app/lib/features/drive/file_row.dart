@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -21,7 +20,16 @@ class FileRow extends StatelessWidget {
       shape: Border(
         bottom: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      leading: _Leading(file),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox.square(
+          dimension: 40,
+          child: Thumbnail(
+            file: file,
+            fallback: _KindTile(FileKind.of(file.mimeType)),
+          ),
+        ),
+      ),
       title: Text(
         file.name,
         maxLines: 1,
@@ -33,33 +41,6 @@ class FileRow extends StatelessWidget {
         style: theme.textTheme.bodySmall,
       ),
       onTap: onTap,
-    );
-  }
-}
-
-// The picture itself when there is one, otherwise the icon of its type
-class _Leading extends ConsumerWidget {
-  const _Leading(this.file);
-
-  final DriveFile file;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final icon = _KindTile(FileKind.of(file.mimeType));
-    if (file.thumbnailUrl == null) return icon;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image(
-        image: ref.watch(thumbnailImageProvider)(file),
-        width: 40,
-        height: 40,
-        fit: BoxFit.cover,
-        // The icon stands in until the picture is there, and if it fails
-        frameBuilder: (context, child, frame, wasLoaded) =>
-            wasLoaded || frame != null ? child : icon,
-        errorBuilder: (context, error, stackTrace) => icon,
-      ),
     );
   }
 }
