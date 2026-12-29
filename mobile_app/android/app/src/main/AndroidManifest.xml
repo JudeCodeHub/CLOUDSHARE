@@ -34,6 +34,16 @@
                 <data android:mimeType="*/*"/>
             </intent-filter>
         </activity>
+        <!-- Lends a file to the app that opens it -->
+        <provider
+            android:name=".OpenFileProvider"
+            android:authorities="${applicationId}.open"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/open_paths"/>
+        </provider>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

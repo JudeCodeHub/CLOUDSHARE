@@ -37,3 +37,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // For FileProvider, which lends a file to another app
+    implementation("androidx.core:core:1.18.0")
+}

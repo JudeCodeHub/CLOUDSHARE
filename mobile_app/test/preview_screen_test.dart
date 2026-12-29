@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/features/drive/download.dart';
 import 'package:cloudshare/features/drive/drive_file.dart';
 import 'package:cloudshare/features/drive/image_preview.dart';
+import 'package:cloudshare/features/drive/open_with.dart';
 import 'package:cloudshare/features/drive/preview_link.dart';
 import 'package:cloudshare/features/drive/preview_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,5 +109,46 @@ void main() {
 
     expect(downloaded, ['a.zip', 'a.zip']);
     expect(find.text('Downloading a.zip'), findsOneWidget);
+  });
+
+  test('copies a file under its own name, inside the folder', () async {
+    final folder = await Directory.systemTemp.createTemp();
+    addTearDown(() => folder.delete(recursive: true));
+    final cached = await File('${folder.path}/x1').writeAsString('hi');
+
+    final copy = await copyForOpening(
+      cached.path,
+      '../cv.docx',
+      Directory('${folder.path}/open'),
+    );
+
+    expect(copy, '${folder.path}/open/cv.docx');
+    expect(await File(copy).readAsString(), 'hi');
+  });
+
+  testWidgets('opens the file that is showing in another app', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          openWithProvider.overrideWithValue(
+            (file) async => opened.add(file.name),
+          ),
+          previewLinkProvider.overrideWith(
+            (ref, _) => (previewUrl: 'p', downloadUrl: 'd'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: lightTheme(),
+          home: PreviewScreen(files: [_file('a.zip', 'application/zip')]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open with'));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['a.zip']);
   });
 }

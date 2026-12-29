@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'drive_file.dart';
+import 'open_with.dart';
 
 typedef ThumbnailImage = ImageProvider Function(DriveFile file);
 
@@ -18,7 +19,10 @@ final thumbnailImageProvider = Provider<ThumbnailImage>((ref) {
 
 // Run at log out, so no pictures stay behind on the phone
 final clearThumbnailsProvider = Provider<Future<void> Function()>(
-  (ref) => DefaultCacheManager().emptyCache,
+  (ref) => () async {
+    await DefaultCacheManager().emptyCache();
+    await clearOpenedFiles();
+  },
 );
 
 // The file's picture; the fallback shows until it loads, or if there is none

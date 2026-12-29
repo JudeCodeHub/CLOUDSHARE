@@ -11,6 +11,7 @@ import 'drive_file.dart';
 import 'file_kind.dart';
 import 'image_preview.dart';
 import 'media_preview.dart';
+import 'open_with.dart';
 import 'pdf_preview.dart';
 import 'preview_link.dart';
 import 'text_preview.dart';
@@ -106,18 +107,45 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   // What can be done with the file that is showing
   Widget _actions(BuildContext context, DriveFile file) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _Action(
+          icon: LucideIcons.externalLink,
+          label: 'Open with',
+          onTap: () => openWith(context, file),
+        ),
+        _Action(
+          icon: LucideIcons.download,
+          label: 'Download',
+          onTap: () => downloadFile(context, file),
+        ),
+      ],
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return TextButton(
-      onPressed: () => downloadFile(context, file),
+      onPressed: onTap,
       style: TextButton.styleFrom(
         foregroundColor: Theme.of(context).colorScheme.onSurface,
         minimumSize: const Size(72, 56),
       ),
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          Icon(LucideIcons.download, size: 22),
-          Text('Download', style: TextStyle(fontSize: 12)),
+          Icon(icon, size: 22),
+          Text(label, style: const TextStyle(fontSize: 12)),
         ],
       ),
     );

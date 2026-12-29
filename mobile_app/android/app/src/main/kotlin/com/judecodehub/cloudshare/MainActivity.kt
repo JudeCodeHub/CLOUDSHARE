@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -34,7 +35,11 @@ class MainActivity : FlutterActivity() {
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudshare/shared")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudshare/downloads")
             .setMethodCallHandler { call, result ->
-                if (call.method == "download") download(call, result) else result.notImplemented()
+                when (call.method) {
+                    "download" -> download(call, result)
+                    "open" -> open(call, result)
+                    else -> result.notImplemented()
+                }
             }
         channel?.setMethodCallHandler { call, result ->
             if (call.method != "take") {
@@ -78,6 +83,20 @@ class MainActivity : FlutterActivity() {
             result.success(null)
         } catch (error: Exception) {
             result.error("download", error.message, null)
+        }
+    }
+
+    private fun open(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val file = File(call.argument<String>("path")!!)
+            val uri = FileProvider.getUriForFile(this, "$packageName.open", file)
+            val view = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, call.argument<String>("type"))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(view, null))
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("open", error.message, null)
         }
     }
 
