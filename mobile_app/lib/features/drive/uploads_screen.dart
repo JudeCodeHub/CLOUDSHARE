@@ -68,13 +68,13 @@ class UploadsScreen extends ConsumerWidget {
   }
 }
 
-class _UploadRow extends StatelessWidget {
+class _UploadRow extends ConsumerWidget {
   const _UploadRow(this.item);
 
   final UploadItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return ListTile(
@@ -89,14 +89,30 @@ class _UploadRow extends StatelessWidget {
         style: theme.textTheme.titleMedium,
       ),
       subtitle: _detail(theme),
-      trailing: item.status == UploadState.done
-          ? const Icon(
-              LucideIcons.circleCheck,
-              color: Color(0xFF22C55E),
-              semanticLabel: 'Uploaded',
-            )
-          : null,
+      trailing: _action(ref),
     );
+  }
+
+  // Cancel while it can, a tick when done, Retry after a failure
+  Widget _action(WidgetRef ref) {
+    final uploads = ref.read(uploadsProvider.notifier);
+
+    return switch (item.status) {
+      UploadState.waiting || UploadState.uploading => IconButton(
+        tooltip: 'Cancel upload',
+        icon: const Icon(LucideIcons.x, size: 20),
+        onPressed: () => uploads.cancel(item.id),
+      ),
+      UploadState.done => const Icon(
+        LucideIcons.circleCheck,
+        color: Color(0xFF22C55E),
+        semanticLabel: 'Uploaded',
+      ),
+      UploadState.failed => TextButton(
+        onPressed: () => uploads.retry(item.id),
+        child: const Text('Retry'),
+      ),
+    };
   }
 
   Widget _detail(ThemeData theme) {

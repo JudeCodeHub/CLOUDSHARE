@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_error.dart';
@@ -63,11 +64,15 @@ class Uploads extends Notifier<List<UploadItem>> {
   int _lastId = 0;
   int _batch = 0;
   bool _isRunning = false;
+  // Stops the file that is being sent
+  CancelToken? _sending;
+  int? _sendingId;
 
   @override
   List<UploadItem> build() {
     // Another account starts with an empty queue
     ref.watch(currentUserProvider.select((user) => user.value?.id));
+    ref.onDispose(() => _sending?.cancel());
     return [];
   }
 
@@ -87,6 +92,23 @@ class Uploads extends Notifier<List<UploadItem>> {
         ),
     ];
     if (!_isRunning) unawaited(_run());
+  }
+
+  // Takes a file off the queue, stopping it if it is being sent
+  void cancel(int id) {
+    if (id == _sendingId) _sending?.cancel();
+    state = [
+      for (final item in state)
+        if (item.id != id) item,
+    ];
+  }
+
+  // Puts a failed file at the end of the queue again
+  void retry(int id) {
+    final item = state.where((item) => item.id == id).firstOrNull;
+    if (item == null || item.status != UploadState.failed) return;
+    cancel(id);
+    add([item.file], folderId: item.folderId);
   }
 
   void markSeen() {
@@ -109,10 +131,14 @@ class Uploads extends Notifier<List<UploadItem>> {
       if (item == null) break;
 
       _change(item.id, (it) => it.copyWith(status: UploadState.uploading));
+      final token = CancelToken();
+      _sending = token;
+      _sendingId = item.id;
       try {
         await ref.read(uploadFileProvider)(
           item.file,
           folderId: item.folderId,
+          cancel: token,
           onProgress: (fraction) =>
               _change(item.id, (it) => it.copyWith(fraction: fraction)),
         );
@@ -123,6 +149,8 @@ class Uploads extends Notifier<List<UploadItem>> {
         _fail(item.id, "The file couldn't be read");
       }
     }
+    _sending = null;
+    _sendingId = null;
     _isRunning = false;
     // Every open screen, as folder counts change too
     ref.invalidate(driveProvider);
