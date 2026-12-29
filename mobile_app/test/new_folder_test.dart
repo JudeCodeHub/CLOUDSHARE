@@ -84,6 +84,9 @@ Future<void> _open(
         apiClientProvider.overrideWithValue(api),
         currentUserProvider.overrideWithBuild((ref, _) => _user),
         pickFilesProvider.overrideWithValue(() async => picked),
+        pickMediaProvider.overrideWithValue(
+          () async => [(name: 'beach.jpg', path: '/beach.jpg', size: 3)],
+        ),
       ],
       child: const CloudShareApp(),
     ),
@@ -137,6 +140,14 @@ void main() {
     await _tap(tester, find.text('Upload files'));
 
     expect(find.text('Picked 2 files. Uploading comes soon'), findsOneWidget);
+  });
+
+  testWidgets('picks photos from the gallery', (tester) async {
+    await _open(tester, _FakeServer());
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Photos and videos'));
+
+    expect(find.text('Picked beach.jpg. Uploading comes soon'), findsOneWidget);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {
