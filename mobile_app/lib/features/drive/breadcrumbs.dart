@@ -7,10 +7,12 @@ import 'folder_path.dart';
 
 // "My Drive > University > Semester 2"; the earlier parts can be tapped
 class Breadcrumbs extends StatelessWidget implements PreferredSizeWidget {
-  const Breadcrumbs({super.key, required this.path});
+  const Breadcrumbs({super.key, required this.path, this.onOpen});
 
   // Null until it has loaded
   final FolderPath? path;
+  // Used instead of changing screens; a null id means My Drive
+  final void Function(String? folderId)? onOpen;
 
   @override
   Size get preferredSize => const Size.fromHeight(48);
@@ -53,10 +55,18 @@ class Breadcrumbs extends StatelessWidget implements PreferredSizeWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
-              link('My Drive', () => context.go(Routes.drive)),
+              link(
+                'My Drive',
+                () => onOpen != null ? onOpen!(null) : context.go(Routes.drive),
+              ),
               for (final (index, part) in parents.indexed) ...[
                 arrow,
-                link(part.name, () => _back(context, parents.length - index)),
+                link(
+                  part.name,
+                  () => onOpen != null
+                      ? onOpen!(part.id)
+                      : _back(context, parents.length - index),
+                ),
               ],
               if (path != null) ...[
                 arrow,
