@@ -7,11 +7,12 @@ import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
 import 'item_details.dart';
+import 'rename_file.dart';
 
 enum _ItemAction {
   share('Share', LucideIcons.share2, 'Sharing comes soon'),
   download('Download', LucideIcons.download),
-  rename('Rename', LucideIcons.pencil, 'Renaming comes soon'),
+  rename('Rename', LucideIcons.pencil),
   move('Move', LucideIcons.folderInput, 'Moving comes soon'),
   details('Details', LucideIcons.info),
   trash('Move to Trash', LucideIcons.trash2, 'Trash comes soon');
@@ -37,6 +38,8 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
     showMessage(context, message);
   } else if (action == _ItemAction.details) {
     await showFileDetails(context, file);
+  } else if (action == _ItemAction.rename) {
+    await showRenameFile(context, file);
   } else {
     await downloadFile(context, file);
   }
@@ -56,10 +59,10 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
   );
   if (action == null || !context.mounted) return;
 
-  if (action.comingSoon case final message?) {
-    showMessage(context, message);
-  } else {
+  if (action == _ItemAction.details) {
     await showFolderDetails(context, folder);
+  } else {
+    showMessage(context, action.comingSoon ?? 'Editing folders comes soon');
   }
 }
 
