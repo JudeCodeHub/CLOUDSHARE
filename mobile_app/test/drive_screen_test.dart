@@ -39,6 +39,21 @@ class _FakeServer implements HttpClientAdapter {
       'size': 10,
       'created_at': '2026-12-01T10:00:00.000Z',
     };
+    // The path of the folder two levels down
+    if (options.path == '/folders/f1') {
+      return ResponseBody.fromString(
+        jsonEncode({
+          'folder': {'id': 'f1', 'name': 'University'},
+          'breadcrumbs': [
+            {'id': 'f0', 'name': 'Study'},
+          ],
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     return ResponseBody.fromString(
       jsonEncode(
         isBroken
@@ -72,6 +87,11 @@ Future<void> _open(WidgetTester tester, _FakeServer server) async {
   );
   await tester.pumpAndSettle();
 }
+
+// An app bar with this title; the path below it can repeat the name
+Finder titled(String title) => find.byWidgetPredicate(
+  (widget) => widget is AppBar && (widget.title as Text?)?.data == title,
+);
 
 void main() {
   testWidgets('shows the folders and files of My Drive', (tester) async {
@@ -140,15 +160,19 @@ void main() {
     }
 
     await openCard();
-    expect(find.widgetWithText(AppBar, 'University'), findsOneWidget);
+    expect(titled('University'), findsOneWidget);
     expect(server.asked, contains('/folders?parent_id=f1'));
     expect(server.asked, contains('/files?folder_id=f1'));
 
+    expect(find.widgetWithText(TextButton, 'Study'), findsOneWidget);
+
+    // One step up in the path goes back one screen
     await openCard();
+    await tester.tap(find.widgetWithText(TextButton, 'Study'));
+    await tester.pumpAndSettle();
+    expect(titled('University'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('My Drive'), findsOneWidget);
+    expect(titled('My Drive'), findsOneWidget);
   });
 }
