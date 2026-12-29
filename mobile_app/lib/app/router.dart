@@ -13,8 +13,8 @@ import '../features/drive/drive_screen.dart';
 import '../features/drive/uploads_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/shares/shares_screen.dart';
 import '../features/trash/trash_screen.dart';
-import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
 import 'redirect.dart';
 
@@ -35,13 +35,6 @@ abstract final class Routes {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  GoRoute screen(String path, String title) {
-    return GoRoute(
-      path: path,
-      builder: (context, state) => ComingSoonScreen(title: title),
-    );
-  }
-
   // Checks the address again whenever the login changes
   final loginChanged = ValueNotifier(0);
   ref.listen(currentUserProvider, (_, _) => loginChanged.value++);
@@ -106,7 +99,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(routes: [screen(Routes.shared, 'Shared links')]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.shared,
+                builder: (context, state) => const SharesScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(

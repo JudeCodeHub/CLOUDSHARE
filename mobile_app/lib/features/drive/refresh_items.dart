@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/misc.dart';
 
 import '../search/search_results.dart';
+import '../shares/shares.dart';
 import '../trash/trash_contents.dart';
 import 'drive_contents.dart';
 import 'folder_path.dart';
@@ -11,4 +12,5 @@ void refreshItems(void Function(ProviderOrFamily) invalidate) {
   invalidate(folderPathProvider);
   invalidate(trashProvider);
   invalidate(searchProvider);
+  invalidate(sharesProvider);
 }
