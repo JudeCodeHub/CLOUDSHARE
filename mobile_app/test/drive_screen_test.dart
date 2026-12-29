@@ -30,6 +30,7 @@ class _FakeServer implements HttpClientAdapter {
   int fileCount = 1;
   final asked = <String>[];
   final renamed = <Object?>[];
+  final moved = <Object?>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -55,6 +56,10 @@ class _FakeServer implements HttpClientAdapter {
     }
     if (options.method == 'PATCH') {
       renamed.add(options.data);
+      return ResponseBody.fromString('{}', 200);
+    }
+    if (options.path == '/items/move') {
+      moved.add(options.data);
       return ResponseBody.fromString('{}', 200);
     }
     final folder = {
@@ -281,7 +286,7 @@ void main() {
     expect(find.text('Edit folder'), findsNothing);
   });
 
-  testWidgets('picks a folder to move a file into', (tester) async {
+  testWidgets('moves a file into a picked folder', (tester) async {
     final server = _FakeServer();
     await _open(tester, server);
     await tester.tap(find.byTooltip('More for notes.pdf'));
@@ -310,7 +315,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(button());
     await tester.pumpAndSettle();
-    expect(find.text('Moving comes soon'), findsOneWidget);
+    expect(find.text('Moved'), findsOneWidget);
+    expect(server.moved, [
+      {
+        'items': {
+          'folder_ids': <String>[],
+          'file_ids': ['a1'],
+        },
+        'target_folder': 'f1',
+      },
+    ]);
   });
 
   testWidgets('says when there is no connection', (tester) async {

@@ -6,8 +6,8 @@ import '../../widgets/overlays.dart';
 import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
-import 'folder_picker.dart';
 import 'item_details.dart';
+import 'move_item.dart';
 import 'new_folder.dart';
 import 'rename_file.dart';
 
@@ -43,7 +43,12 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
   } else if (action == _ItemAction.rename) {
     await showRenameFile(context, file);
   } else if (action == _ItemAction.move) {
-    await _chooseTarget(context, name: file.name, from: file.folderId);
+    await moveItem(
+      context,
+      name: file.name,
+      from: file.folderId,
+      fileId: file.id,
+    );
   } else {
     await downloadFile(context, file);
   }
@@ -68,32 +73,14 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
   } else if (action == _ItemAction.rename) {
     await showEditFolderSheet(context, folder);
   } else if (action == _ItemAction.move) {
-    await _chooseTarget(
+    await moveItem(
       context,
       name: folder.name,
       from: folder.parentId,
-      // A folder can't go inside itself
-      hidden: {folder.id},
+      folderId: folder.id,
     );
   } else if (action.comingSoon case final message?) {
     showMessage(context, message);
-  }
-}
-
-Future<void> _chooseTarget(
-  BuildContext context, {
-  required String name,
-  required String? from,
-  Set<String> hidden = const {},
-}) async {
-  final target = await pickFolder(
-    context,
-    title: 'Move $name',
-    from: from,
-    hidden: hidden,
-  );
-  if (target != null && context.mounted) {
-    showMessage(context, 'Moving comes soon');
   }
 }
 
