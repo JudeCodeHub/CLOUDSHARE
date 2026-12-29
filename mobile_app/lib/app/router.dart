@@ -11,6 +11,7 @@ import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/drive/drive_screen.dart';
 import '../features/drive/uploads_screen.dart';
+import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/trash/trash_screen.dart';
 import '../widgets/coming_soon_screen.dart';
@@ -25,6 +26,7 @@ abstract final class Routes {
   static const register = '/register';
   static const forgotPassword = '/forgot-password';
   static const drive = '/';
+  static const search = '/search';
   static String folder(String id) => '/folder/$id';
   static const shared = '/shared';
   static const trash = '/trash';
@@ -88,6 +90,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.drive,
                 builder: (context, state) => const DriveScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'search',
+                    builder: (context, state) => const SearchScreen(),
+                  ),
                   GoRoute(
                     path: 'folder/:id',
                     builder: (context, state) => DriveScreen(

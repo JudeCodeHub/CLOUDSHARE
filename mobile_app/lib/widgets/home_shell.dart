@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/router.dart';
 import '../features/drive/add_menu.dart';
 import '../features/drive/selection.dart';
 import '../features/drive/shared_files.dart';
@@ -37,6 +38,8 @@ class HomeShell extends ConsumerWidget {
         selection.folderId == GoRouter.of(context).state.pathParameters['id'];
 
     // Back on another tab's first screen goes to Drive, not out of the app
+    final isSearch = GoRouter.of(context).state.uri.path == Routes.search;
+
     return PopScope(
       canPop: shell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
@@ -55,7 +58,7 @@ class HomeShell extends ConsumerWidget {
             ),
           ],
         ),
-        floatingActionButton: isDrive && !isSelecting
+        floatingActionButton: isDrive && !isSelecting && !isSearch
             ? FloatingActionButton(
                 tooltip: 'Add',
                 onPressed: () => showAddMenu(
