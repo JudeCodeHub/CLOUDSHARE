@@ -23,14 +23,19 @@ filesRouter.get(
       folder_id: folderRef.optional(),
       search: searchText,
       sort: fileSort,
+      // Without a limit every file is sent, as the website expects
+      limit: z.coerce.number("Invalid limit").int().min(1).max(200).optional(),
+      offset: z.coerce.number("Invalid offset").int().min(0).default(0),
     }),
   }),
   async (req, res) => {
-    const { folder_id, search, sort } = req.valid.query;
+    const { folder_id, search, sort, limit, offset } = req.valid.query;
     const files = await listFiles(req.userId, {
       folderId: folder_id,
       search,
       orderBy: sort,
+      limit,
+      offset,
     });
     res.json({ files: await toFiles(files) });
   },
