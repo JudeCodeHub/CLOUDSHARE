@@ -82,6 +82,7 @@ test("devices get a readable name", () => {
       "Safari on iPhone",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 15.0; rv:140.0) Gecko/20100101 Firefox/140.0":
       "Firefox on Mac",
+    "CloudShare/1.0 (Android)": "CloudShare app on Android",
   };
   for (const [userAgent, name] of Object.entries(names)) {
     assert.equal(describeDevice(userAgent), name);

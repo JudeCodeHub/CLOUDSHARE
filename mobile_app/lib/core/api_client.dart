@@ -16,6 +16,8 @@ Dio createApiClient(CookieJar cookieJar) {
       // The longest wait between two pieces of data, so big files still work
       sendTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
+      // Names the app in the list of logged-in devices
+      headers: {'user-agent': 'CloudShare/1.0 (Android)'},
     ),
   );
   client.interceptors.add(CookieManager(cookieJar));

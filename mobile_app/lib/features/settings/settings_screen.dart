@@ -10,6 +10,7 @@ import '../../widgets/overlays.dart';
 import '../../widgets/user_avatar.dart';
 import '../auth/current_user.dart';
 import '../auth/user.dart';
+import 'devices.dart';
 import 'theme_choice.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             'Profile and password',
             onTap: () => context.push(Routes.profile),
           ),
-          _row(LucideIcons.smartphone, 'Devices'),
+          _row(
+            LucideIcons.smartphone,
+            'Devices',
+            value: ref.watch(devicesProvider).value?.length.toString(),
+            onTap: () {
+              // Someone may have logged in or out since
+              ref.invalidate(devicesProvider);
+              context.push(Routes.devices);
+            },
+          ),
           _row(
             LucideIcons.chartPie,
             'Storage and plan',
