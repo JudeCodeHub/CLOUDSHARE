@@ -7,6 +7,7 @@ import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
 import 'item_details.dart';
+import 'new_folder.dart';
 import 'rename_file.dart';
 
 enum _ItemAction {
@@ -61,8 +62,10 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
 
   if (action == _ItemAction.details) {
     await showFolderDetails(context, folder);
-  } else {
-    showMessage(context, action.comingSoon ?? 'Editing folders comes soon');
+  } else if (action == _ItemAction.rename) {
+    await showEditFolderSheet(context, folder);
+  } else if (action.comingSoon case final message?) {
+    showMessage(context, message);
   }
 }
 

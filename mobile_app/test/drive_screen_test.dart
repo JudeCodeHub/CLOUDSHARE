@@ -259,6 +259,28 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
+  testWidgets('edits a folder, starting from how it looks', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+    await tester.tap(find.byTooltip('More for University'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit folder'), findsOneWidget);
+    final field = tester.widget<EditableText>(find.byType(EditableText).first);
+    expect(field.controller.text, 'University');
+
+    await tester.enterText(find.byType(TextFormField).first, 'College');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(server.renamed, [
+      {'name': 'College', 'icon': 'Folder', 'color': 'blue'},
+    ]);
+    expect(find.text('Edit folder'), findsNothing);
+  });
+
   testWidgets('says when there is no connection', (tester) async {
     final server = _FakeServer()..isOffline = true;
     await _open(tester, server);
