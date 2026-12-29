@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/state_views.dart';
 import '../drive/drive_file.dart';
 import '../drive/drive_folder.dart';
@@ -99,7 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         error,
         onRetry: () => ref.invalidate(searchProvider(_text)),
       ),
-      data: _list,
+      data: (results) => FadeIn(child: _list(results)),
     );
   }
 

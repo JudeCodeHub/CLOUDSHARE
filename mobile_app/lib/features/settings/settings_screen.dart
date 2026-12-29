@@ -168,6 +168,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ? theme.colorScheme.error
         : theme.colorScheme.onSurface;
 
+    // With large text the value goes below, so the name keeps its width
+    final isLarge = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final detail = value == null
+        ? null
+        : Text(value, style: theme.textTheme.bodySmall);
+
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, size: 21, color: color),
@@ -175,11 +181,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         label,
         style: theme.textTheme.titleMedium?.copyWith(color: color),
       ),
+      subtitle: isLarge ? detail : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          if (value != null) Text(value, style: theme.textTheme.bodySmall),
+          if (!isLarge) ?detail,
           const Icon(LucideIcons.chevronRight, size: 18),
         ],
       ),

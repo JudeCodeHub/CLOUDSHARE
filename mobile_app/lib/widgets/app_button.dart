@@ -72,7 +72,8 @@ class AppButton extends StatelessWidget {
       children: [
         ?leading,
         if (icon != null) Icon(icon, size: 20),
-        Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+        // Large text goes onto a second line instead of being cut off
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
   }

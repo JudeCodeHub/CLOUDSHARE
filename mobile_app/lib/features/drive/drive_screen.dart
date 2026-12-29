@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../core/api_error.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/fade_in.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
@@ -84,23 +85,25 @@ class DriveScreen extends ConsumerWidget {
               skipError: drive.hasValue,
               loading: () => const DriveSkeleton(),
               error: (error, _) => _problem(ref, error),
-              data: (contents) => RefreshIndicator(
-                onRefresh: () => _refresh(context, ref),
-                child: contents.isEmpty
-                    ? _empty()
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (scroll) {
-                          // Asks for more before the end is reached
-                          if (scroll.metrics.extentAfter < 600 &&
-                              contents.problem == null) {
-                            ref
-                                .read(driveProvider(folderId).notifier)
-                                .loadMore();
-                          }
-                          return false;
-                        },
-                        child: _list(context, ref, contents),
-                      ),
+              data: (contents) => FadeIn(
+                child: RefreshIndicator(
+                  onRefresh: () => _refresh(context, ref),
+                  child: contents.isEmpty
+                      ? _empty()
+                      : NotificationListener<ScrollNotification>(
+                          onNotification: (scroll) {
+                            // Asks for more before the end is reached
+                            if (scroll.metrics.extentAfter < 600 &&
+                                contents.problem == null) {
+                              ref
+                                  .read(driveProvider(folderId).notifier)
+                                  .loadMore();
+                            }
+                            return false;
+                          },
+                          child: _list(context, ref, contents),
+                        ),
+                ),
               ),
             ),
     );

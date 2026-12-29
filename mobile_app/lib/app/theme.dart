@@ -24,7 +24,8 @@ class AppColors {
     border: Color(0xFFE2E8F0),
     text: Color(0xFF0F172A),
     muted: Color(0xFF64748B),
-    brand: Color(0xFF27C45E),
+    // Deep enough for white text on buttons
+    brand: Color(0xFF15803D),
     brandSoft: Color(0xFFDCFCE7),
     onBrandSoft: Color(0xFF0F7A37),
     danger: Color(0xFFDC2626),
@@ -41,7 +42,7 @@ class AppColors {
     brand: Color(0xFF178240),
     brandSoft: Color(0xFF1B3D29),
     onBrandSoft: Color(0xFF86EFAC),
-    danger: Color(0xFFD02F2F),
+    danger: Color(0xFFEF4444),
   );
 
   final Color background;
@@ -224,6 +225,10 @@ ThemeData _theme(AppColors palette, Brightness brightness) {
               : palette.muted,
         ),
       ),
+    ),
+    // Without this the empty part of a bar is as green as the filled part
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      linearTrackColor: palette.fill,
     ),
     dividerTheme: DividerThemeData(color: palette.border, space: 1),
   );
