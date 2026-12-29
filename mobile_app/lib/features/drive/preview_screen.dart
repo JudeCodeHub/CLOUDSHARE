@@ -8,8 +8,8 @@ import '../../widgets/state_views.dart';
 import 'drive_file.dart';
 import 'file_kind.dart';
 import 'image_preview.dart';
+import 'media_preview.dart';
 import 'preview_link.dart';
-import 'video_preview.dart';
 
 // SVG is a drawing that Flutter's image widget can't read
 bool _isPicture(DriveFile file) =>
@@ -120,7 +120,8 @@ class _FilePreview extends ConsumerWidget {
           url: link.previewUrl,
           onHeld: onHeld,
         ),
-        FileKind.video => VideoPreview(url: link.previewUrl),
+        FileKind.video => MediaPreview(url: link.previewUrl),
+        FileKind.audio => MediaPreview(url: link.previewUrl, isAudio: true),
         _ => _noPreview(),
       },
     );

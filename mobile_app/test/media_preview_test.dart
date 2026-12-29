@@ -1,6 +1,6 @@
 import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/core/format.dart';
-import 'package:cloudshare/features/drive/video_preview.dart';
+import 'package:cloudshare/features/drive/media_preview.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,12 +53,18 @@ class _FakePlayer extends VideoPlayerPlatform {
       const SizedBox.expand();
 }
 
-Future<void> _open(WidgetTester tester, _FakePlayer player) async {
+Future<void> _open(
+  WidgetTester tester,
+  _FakePlayer player, {
+  bool isAudio = false,
+}) async {
   VideoPlayerPlatform.instance = player;
   await tester.pumpWidget(
     MaterialApp(
       theme: lightTheme(),
-      home: const Scaffold(body: VideoPreview(url: 'http://a/b.mp4')),
+      home: Scaffold(
+        body: MediaPreview(url: 'http://a/b.mp4', isAudio: isAudio),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -87,6 +93,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(player.calls.last, 'pause');
     // Takes the player away, with its timers
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('plays and pauses audio with its button', (tester) async {
+    final player = _FakePlayer();
+    await _open(tester, player, isAudio: true);
+
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pumpAndSettle();
+    expect(player.calls.last, 'play');
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pumpAndSettle();
+    expect(player.calls.last, 'pause');
     await tester.pumpWidget(const SizedBox());
   });
 
