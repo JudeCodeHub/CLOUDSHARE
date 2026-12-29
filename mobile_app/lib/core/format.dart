@@ -45,3 +45,12 @@ String formatDate(DateTime date, {DateTime? now}) {
   final short = '${day.day} ${_months[day.month - 1]}';
   return day.year == today.year ? short : '$short ${day.year}';
 }
+
+// How long something plays, such as "0:41" or "1:02:05"
+String formatDuration(Duration duration) {
+  String two(int number) => '$number'.padLeft(2, '0');
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  final seconds = two(duration.inSeconds % 60);
+  return hours > 0 ? '$hours:${two(minutes)}:$seconds' : '$minutes:$seconds';
+}
