@@ -20,6 +20,7 @@ import 'folder_path.dart';
 import 'item_actions.dart';
 import 'move_items.dart';
 import 'preview_screen.dart';
+import 'search_bar.dart';
 import 'selection.dart';
 import 'selection_bars.dart';
 import 'sort_order.dart';
@@ -58,9 +59,19 @@ class DriveScreen extends ConsumerWidget {
               ),
             )
           : AppBar(
-              title: Text(
-                id == null ? 'My Drive' : title ?? path?.name ?? 'Folder',
-              ),
+              title: id == null
+                  ? const HomeSearchBar()
+                  : Text(title ?? path?.name ?? 'Folder'),
+              titleSpacing: id == null ? 16 : null,
+              toolbarHeight: id == null ? 64 : null,
+              actions: [
+                if (id != null)
+                  IconButton(
+                    tooltip: 'Search',
+                    icon: const Icon(LucideIcons.search),
+                    onPressed: () => context.push(Routes.search),
+                  ),
+              ],
               bottom: id == null || isGone ? null : Breadcrumbs(path: path),
             ),
       bottomNavigationBar: selection == null

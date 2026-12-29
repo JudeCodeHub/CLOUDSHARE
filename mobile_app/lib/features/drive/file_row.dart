@@ -16,6 +16,7 @@ class FileRow extends StatelessWidget {
     this.onMore,
     this.onLongPress,
     this.isSelected,
+    this.detail,
   });
 
   final DriveFile file;
@@ -25,6 +26,8 @@ class FileRow extends StatelessWidget {
   final VoidCallback? onLongPress;
   // Null while not selecting
   final bool? isSelected;
+  // Used instead of the size and date
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +54,7 @@ class FileRow extends StatelessWidget {
         style: theme.textTheme.titleMedium,
       ),
       subtitle: Text(
-        '${formatSize(file.size)} · ${formatDate(file.createdAt)}',
+        detail ?? '${formatSize(file.size)} · ${formatDate(file.createdAt)}',
         style: theme.textTheme.bodySmall,
       ),
       trailing: isSelected != null

@@ -22,6 +22,7 @@ import { requestsRouter } from "./modules/requests/routes.js";
 import { publicSharesRouter } from "./modules/shares/publicRoutes.js";
 import { sharesRouter } from "./modules/shares/routes.js";
 import { trashRouter } from "./modules/trash/routes.js";
+import { announceChanges } from "./realtime/socket.js";
 
 export const app = express();
 
@@ -59,7 +60,7 @@ app.use("/api/shares", publicSharesRouter);
 app.use("/api/requests", publicRequestsRouter);
 
 // Everything below needs a logged-in user
-app.use("/api", requireAuth);
+app.use("/api", requireAuth, announceChanges);
 app.use("/api/folders", foldersRouter);
 app.use("/api/files", uploadRouter, filesRouter);
 app.use("/api/items", itemsRouter);

@@ -33,7 +33,10 @@ final _drive = DriveContents(
 
 // An app bar with this title; the path below it can repeat the name
 Finder titled(String title) => find.byWidgetPredicate(
-  (widget) => widget is AppBar && (widget.title as Text?)?.data == title,
+  (widget) =>
+      widget is AppBar &&
+      widget.title is Text &&
+      (widget.title! as Text).data == title,
 );
 
 void main() {
@@ -72,7 +75,7 @@ void main() {
     expect(titled('University'), findsOneWidget);
 
     await tap(tab('Drive'));
-    expect(find.text('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
     expect(titled('University'), findsNothing);
 
     // The phone's back button: up one folder, or from another tab to Drive
@@ -87,6 +90,6 @@ void main() {
     expect(titled('University'), findsOneWidget);
 
     await back();
-    expect(titled('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
   });
 }

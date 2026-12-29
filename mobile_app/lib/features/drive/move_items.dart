@@ -5,9 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../widgets/overlays.dart';
-import 'drive_contents.dart';
-import 'folder_path.dart';
 import 'folder_picker.dart';
+import 'refresh_items.dart';
 
 // Asks where to, then moves the files and folders there
 Future<void> moveItems(
@@ -45,8 +44,7 @@ Future<void> moveItems(
             'target_folder': target.id,
           },
         );
-    container.invalidate(driveProvider);
-    container.invalidate(folderPathProvider);
+    refreshItems(container.invalidate);
   } on DioException catch (error) {
     message = ApiError.from(error).message;
   }

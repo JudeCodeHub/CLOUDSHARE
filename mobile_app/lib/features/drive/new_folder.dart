@@ -7,12 +7,11 @@ import '../../core/api_error.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/overlays.dart';
-import 'drive_contents.dart';
 import 'drive_folder.dart';
 import 'folder_look.dart';
-import 'folder_path.dart';
 import 'item_name.dart';
 import 'look_picker.dart';
+import 'refresh_items.dart';
 
 // Asks for a name, colour and icon, then makes the folder inside parentId
 Future<void> showNewFolderSheet(BuildContext context, {String? parentId}) {
@@ -77,8 +76,7 @@ class _FolderFormState extends ConsumerState<_FolderForm> {
         );
       }
       // Every open screen, including titles that show the folder's name
-      container.invalidate(driveProvider);
-      container.invalidate(folderPathProvider);
+      refreshItems(container.invalidate);
       if (mounted) Navigator.pop(context);
     } on DioException catch (error) {
       if (!mounted) return;

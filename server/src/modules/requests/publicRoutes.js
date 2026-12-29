@@ -11,6 +11,7 @@ import {
 import { getFreeSpace } from "../files/files.js";
 import { createReceiver, insertFiles, totalSize } from "../files/receive.js";
 import { REQUEST_STATUS } from "./requests.js";
+import { emitChanged } from "../../realtime/socket.js";
 
 const MAX_FILES = 20;
 const MAX_FILE_SIZE_MB = Math.min(100, env.MAX_FILE_SIZE_MB);
@@ -118,6 +119,7 @@ publicRequestsRouter.post(
       },
     );
     runFileJobs();
+    emitChanged(ownerId);
     res.status(201).json({ file_count: files.length });
   },
 );

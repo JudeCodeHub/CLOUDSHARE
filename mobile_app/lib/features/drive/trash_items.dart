@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../widgets/overlays.dart';
-import 'drive_contents.dart';
-import 'folder_path.dart';
+import 'refresh_items.dart';
 
 // Moves files and folders to Trash at once, and offers to bring them back
 Future<void> trashItems(
@@ -29,8 +28,7 @@ Future<void> trashItems(
     } on DioException catch (error) {
       return ApiError.from(error).message;
     }
-    container.invalidate(driveProvider);
-    container.invalidate(folderPathProvider);
+    refreshItems(container.invalidate);
     return null;
   }
 

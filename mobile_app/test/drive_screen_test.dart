@@ -148,7 +148,10 @@ Future<void> _open(WidgetTester tester, _FakeServer server) async {
 
 // An app bar with this title; the path below it can repeat the name
 Finder titled(String title) => find.byWidgetPredicate(
-  (widget) => widget is AppBar && (widget.title as Text?)?.data == title,
+  (widget) =>
+      widget is AppBar &&
+      widget.title is Text &&
+      (widget.title! as Text).data == title,
 );
 
 void main() {
@@ -225,9 +228,10 @@ void main() {
     await tester.tap(find.byTooltip('More for notes.pdf'));
     await tester.pumpAndSettle();
     expect(find.text('Download'), findsOneWidget);
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
-    expect(find.text('Sharing comes soon'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('More for University'));
     await tester.pumpAndSettle();
@@ -369,7 +373,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(titled('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
     expect(find.byTooltip('More for notes.pdf'), findsOneWidget);
   });
 
@@ -483,7 +487,7 @@ void main() {
 
     await tester.tap(find.text('Back to My Drive'));
     await tester.pumpAndSettle();
-    expect(titled('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
   });
 
   testWidgets('opens a folder, then one inside it, and goes back', (
@@ -542,7 +546,7 @@ void main() {
     expect(titled('University'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(titled('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
   });
 
   testWidgets('pulling down loads again, and keeps the list if it fails', (

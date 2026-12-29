@@ -107,7 +107,7 @@ void main() {
 
     await tester.enterText(fields.last, 'right');
     await submit();
-    expect(find.text('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
   });
 
   testWidgets('checks the fields, then signs up', (tester) async {
@@ -139,7 +139,7 @@ void main() {
     await tester.enterText(fields.at(1), 'sam@example.com');
     await tester.enterText(fields.at(2), 'long enough');
     await submit();
-    expect(find.text('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
   });
 
   testWidgets('asks for a reset link', (tester) async {
@@ -188,7 +188,7 @@ void main() {
         // Closing the picker changes nothing
         expect(find.text('Welcome back'), findsOneWidget);
       } else {
-        expect(find.text('My Drive'), findsOneWidget);
+        expect(find.text('Search your files'), findsOneWidget);
         expect(find.textContaining('now uses Google'), findsOneWidget);
       }
     });
@@ -240,7 +240,7 @@ void main() {
   testWidgets('returns to Welcome when the session ends', (tester) async {
     final server = _FakeServer();
     final container = await openLoggedIn(tester, server);
-    expect(find.text('My Drive'), findsOneWidget);
+    expect(find.text('Search your files'), findsOneWidget);
 
     server.isLoggedIn = false;
     final request = container.read(apiClientProvider).get<void>('/files');

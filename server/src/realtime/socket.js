@@ -6,6 +6,7 @@ import { findSessionUser, getSessionToken } from "../modules/auth/sessions.js";
 import { getThread } from "../modules/assistant/threads.js";
 
 const threadRoom = (threadId) => `thread:${threadId}`;
+const userRoom = (userId) => `user:${userId}`;
 const threadMessage = z.object({ thread_id: z.uuid() });
 
 let io;
@@ -39,13 +40,15 @@ export const attachSocket = (httpServer) => {
 
   io.use(async (socket, next) => {
     try {
-      next((await getUserId(socket)) ? undefined : new Error("Please log in"));
+      socket.data.userId = await getUserId(socket);
+      next(socket.data.userId ? undefined : new Error("Please log in"));
     } catch {
       next(new Error("Something went wrong"));
     }
   });
 
   io.on("connection", (socket) => {
+    socket.join(userRoom(socket.data.userId));
     socket.on("thread:subscribe", (message, reply) => {
       const answer = typeof reply === "function" ? reply : () => {};
       subscribe(socket, message).then(
@@ -65,3 +68,17 @@ export const emitToThread = (threadId, event) =>
   io
     ?.to(threadRoom(threadId))
     .emit("thread", { thread_id: threadId, ...event });
+
+// Says only that something changed, so the app asks for its lists again
+export const emitChanged = (userId) =>
+  io?.to(userRoom(userId)).emit("changed");
+
+// Announces every successful request that may have changed something
+export const announceChanges = (req, res, next) => {
+  if (req.method !== "GET") {
+    res.on("finish", () => {
+      if (res.statusCode < 400) emitChanged(req.userId);
+    });
+  }
+  next();
+};

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../widgets/overlays.dart';
+import '../shares/share_sheet.dart';
 import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
@@ -13,19 +14,17 @@ import 'rename_file.dart';
 import 'trash_items.dart';
 
 enum _ItemAction {
-  share('Share', LucideIcons.share2, 'Sharing comes soon'),
+  share('Share', LucideIcons.share2),
   download('Download', LucideIcons.download),
   rename('Rename', LucideIcons.pencil),
   move('Move', LucideIcons.folderInput),
   details('Details', LucideIcons.info),
   trash('Move to Trash', LucideIcons.trash2);
 
-  const _ItemAction(this.label, this.icon, [this.comingSoon]);
+  const _ItemAction(this.label, this.icon);
 
   final String label;
   final IconData icon;
-  // What to say while the action doesn't work yet
-  final String? comingSoon;
 }
 
 Future<void> showFileActions(BuildContext context, DriveFile file) async {
@@ -37,8 +36,8 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
   );
   if (action == null || !context.mounted) return;
 
-  if (action.comingSoon case final message?) {
-    showMessage(context, message);
+  if (action == _ItemAction.share) {
+    await showShareSheet(context, resourceId: file.id, name: file.name);
   } else if (action == _ItemAction.details) {
     await showFileDetails(context, file);
   } else if (action == _ItemAction.rename) {
@@ -82,8 +81,13 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
     );
   } else if (action == _ItemAction.trash) {
     await trashItems(context, folderIds: {folder.id});
-  } else if (action.comingSoon case final message?) {
-    showMessage(context, message);
+  } else if (action == _ItemAction.share) {
+    await showShareSheet(
+      context,
+      resourceId: folder.id,
+      name: folder.name,
+      isFolder: true,
+    );
   }
 }
 
