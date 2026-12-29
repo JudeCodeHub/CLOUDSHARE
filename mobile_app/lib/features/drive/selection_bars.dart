@@ -41,17 +41,27 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
 
 // What can be done with the ticked items; replaces the tabs
 class SelectionActions extends StatelessWidget {
-  const SelectionActions({super.key});
+  const SelectionActions({
+    super.key,
+    required this.onMove,
+    required this.onTrash,
+  });
 
-  static const _actions = [
-    (LucideIcons.folderInput, 'Move', 'Moving many comes soon'),
-    (LucideIcons.download, 'Download', 'ZIP download comes soon'),
-    (LucideIcons.trash2, 'Trash', 'Trashing many comes soon'),
-  ];
+  final VoidCallback onMove;
+  final VoidCallback onTrash;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final actions = [
+      (LucideIcons.folderInput, 'Move', onMove),
+      (
+        LucideIcons.download,
+        'Download',
+        () => showMessage(context, 'ZIP download comes soon'),
+      ),
+      (LucideIcons.trash2, 'Trash', onTrash),
+    ];
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -60,10 +70,10 @@ class SelectionActions extends StatelessWidget {
       child: SafeArea(
         child: Row(
           children: [
-            for (final (icon, label, comingSoon) in _actions)
+            for (final (icon, label, onTap) in actions)
               Expanded(
                 child: InkWell(
-                  onTap: () => showMessage(context, comingSoon),
+                  onTap: onTap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(

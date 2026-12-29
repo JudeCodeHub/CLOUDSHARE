@@ -7,10 +7,10 @@ import 'download.dart';
 import 'drive_file.dart';
 import 'drive_folder.dart';
 import 'item_details.dart';
-import 'move_item.dart';
+import 'move_items.dart';
 import 'new_folder.dart';
 import 'rename_file.dart';
-import 'trash_item.dart';
+import 'trash_items.dart';
 
 enum _ItemAction {
   share('Share', LucideIcons.share2, 'Sharing comes soon'),
@@ -44,14 +44,14 @@ Future<void> showFileActions(BuildContext context, DriveFile file) async {
   } else if (action == _ItemAction.rename) {
     await showRenameFile(context, file);
   } else if (action == _ItemAction.move) {
-    await moveItem(
+    await moveItems(
       context,
-      name: file.name,
+      title: 'Move ${file.name}',
       from: file.folderId,
-      fileId: file.id,
+      fileIds: {file.id},
     );
   } else if (action == _ItemAction.trash) {
-    await trashItem(context, fileId: file.id);
+    await trashItems(context, fileIds: {file.id});
   } else {
     await downloadFile(context, file);
   }
@@ -76,14 +76,14 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
   } else if (action == _ItemAction.rename) {
     await showEditFolderSheet(context, folder);
   } else if (action == _ItemAction.move) {
-    await moveItem(
+    await moveItems(
       context,
-      name: folder.name,
+      title: 'Move ${folder.name}',
       from: folder.parentId,
-      folderId: folder.id,
+      folderIds: {folder.id},
     );
   } else if (action == _ItemAction.trash) {
-    await trashItem(context, folderId: folder.id);
+    await trashItems(context, folderIds: {folder.id});
   } else if (action.comingSoon case final message?) {
     showMessage(context, message);
   }
