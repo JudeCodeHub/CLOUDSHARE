@@ -1,0 +1,143 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cloudshare/app/app.dart';
+import 'package:cloudshare/core/api_client.dart';
+import 'package:cloudshare/features/auth/current_user.dart';
+import 'package:cloudshare/features/auth/user.dart';
+import 'package:cloudshare/features/drive/icon_search.dart';
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _user = User(
+  id: 'a1b2',
+  name: 'Sam',
+  email: 'sam@example.com',
+  plan: 'free',
+  storageUsed: 0,
+  storageLimit: 1,
+  hasPassword: true,
+);
+
+class _FakeServer implements HttpClientAdapter {
+  bool isBroken = false;
+  final created = <Object?>[];
+
+  ResponseBody _reply(Object body, [int status = 200]) {
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.method == 'POST') {
+      if (isBroken) return _reply({'error': 'Too many folders'}, 400);
+      created.add(options.data);
+      return _reply({}, 201);
+    }
+    if (options.path == '/folders/f1') {
+      return _reply({
+        'folder': {'id': 'f1', 'name': 'University'},
+        'breadcrumbs': <Object>[],
+      });
+    }
+    return _reply({
+      'folders': [
+        {
+          'id': 'f1',
+          'name': 'University',
+          'icon': 'Folder',
+          'color': 'blue',
+          'created_at': '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      'files': <Object>[],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<void> _open(WidgetTester tester, _FakeServer server) async {
+  final api = createApiClient(CookieJar())..httpClientAdapter = server;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        currentUserProvider.overrideWithBuild((ref, _) => _user),
+      ],
+      child: const CloudShareApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  test('finds icons by the words in their names', () {
+    expect(iconLabel('ShoppingCart'), 'shopping cart');
+    expect(searchIcons('').first, 'Folder');
+    expect(searchIcons('cart shop'), contains('ShoppingCart'));
+    expect(searchIcons('zzzz'), isEmpty);
+  });
+
+  testWidgets('creates a folder with a colour and icon', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Create folder'));
+    expect(find.text('Name is required'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), ' Taxes ');
+    await _tap(tester, find.byTooltip('indigo'));
+    await _tap(tester, find.byTooltip('briefcase'));
+    await _tap(tester, find.text('Create folder'));
+
+    expect(server.created, [
+      {
+        'name': 'Taxes',
+        'parent_id': null,
+        'icon': 'Briefcase',
+        'color': 'indigo',
+      },
+    ]);
+    expect(find.text('New folder'), findsNothing);
+  });
+
+  testWidgets('creates inside the open folder and shows problems', (
+    tester,
+  ) async {
+    final server = _FakeServer()..isBroken = true;
+    await _open(tester, server);
+    await _tap(tester, find.text('University'));
+
+    await _tap(tester, find.byType(FloatingActionButton));
+    await tester.enterText(find.byType(TextFormField), 'Notes');
+    await _tap(tester, find.text('Create folder'));
+    expect(find.text('Too many folders'), findsOneWidget);
+
+    server.isBroken = false;
+    await _tap(tester, find.text('Create folder'));
+    expect((server.created.single! as Map)['parent_id'], 'f1');
+  });
+}

@@ -20,6 +20,8 @@ const _colors = {
   'stone': Color(0xFF78716C),
 };
 
+final folderColorNames = _colors.keys.toList();
+
 Color folderColor(String name) => _colors[name] ?? _colors['green']!;
 
 IconData folderIcon(String name) => folderIcons[name] ?? folderIcons['Folder']!;

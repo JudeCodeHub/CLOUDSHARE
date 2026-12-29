@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'overlays.dart';
+import '../features/drive/new_folder.dart';
 
 // The bottom bar around the four tabs, and the add button on Drive
 class HomeShell extends StatelessWidget {
@@ -37,8 +37,11 @@ class HomeShell extends StatelessWidget {
         floatingActionButton: isDrive
             ? FloatingActionButton(
                 tooltip: 'Add',
-                onPressed: () =>
-                    showMessage(context, 'Adding files comes in step 61'),
+                onPressed: () => showNewFolderSheet(
+                  context,
+                  // The folder that is open, if any
+                  parentId: GoRouter.of(context).state.pathParameters['id'],
+                ),
                 child: const Icon(LucideIcons.plus, size: 28),
               )
             : null,
