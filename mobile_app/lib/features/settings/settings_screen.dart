@@ -64,6 +64,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ? null
                 : '${formatSize(user.storageUsed)} of '
                       '${formatSize(user.storageLimit)}',
+            onTap: () => context.push(Routes.storage),
           ),
           _row(LucideIcons.userX, 'Delete account', isDanger: true),
           const SizedBox(height: 16),
