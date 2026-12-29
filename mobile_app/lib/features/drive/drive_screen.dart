@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../core/api_error.dart';
+import '../../widgets/app_button.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
@@ -29,39 +30,72 @@ class DriveScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final drive = ref.watch(driveProvider(folderId));
     final id = folderId;
-    final path = id == null ? null : ref.watch(folderPathProvider(id)).value;
+    final folder = id == null ? null : ref.watch(folderPathProvider(id));
+    final path = folder?.value;
+    final error = folder?.error;
+    // Deleted or moved to Trash, perhaps on another device
+    final isGone = error is ApiError && error.status == 404;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(id == null ? 'My Drive' : title ?? path?.name ?? 'Folder'),
-        bottom: id == null ? null : Breadcrumbs(path: path),
+        bottom: id == null || isGone ? null : Breadcrumbs(path: path),
       ),
-      body: drive.when(
-        // A failed refresh keeps showing what was already there
-        skipError: drive.hasValue,
-        loading: () => const DriveSkeleton(),
-        error: (error, _) => ErrorView(
-          message: '$error',
-          onRetry: () {
-            ref.invalidate(driveProvider(folderId));
-            if (id != null) ref.invalidate(folderPathProvider(id));
-          },
-        ),
-        data: (contents) => RefreshIndicator(
-          onRefresh: () => _refresh(context, ref),
-          child: contents.isEmpty
-              ? _empty()
-              : NotificationListener<ScrollNotification>(
-                  onNotification: (scroll) {
-                    // Asks for more before the end is reached
-                    if (scroll.metrics.extentAfter < 600 &&
-                        contents.problem == null) {
-                      ref.read(driveProvider(folderId).notifier).loadMore();
-                    }
-                    return false;
-                  },
-                  child: _list(context, ref, contents),
-                ),
+      body: isGone
+          ? _gone(context)
+          : drive.when(
+              // A failed refresh keeps showing what was already there
+              skipError: drive.hasValue,
+              loading: () => const DriveSkeleton(),
+              error: (error, _) => _problem(ref, error),
+              data: (contents) => RefreshIndicator(
+                onRefresh: () => _refresh(context, ref),
+                child: contents.isEmpty
+                    ? _empty()
+                    : NotificationListener<ScrollNotification>(
+                        onNotification: (scroll) {
+                          // Asks for more before the end is reached
+                          if (scroll.metrics.extentAfter < 600 &&
+                              contents.problem == null) {
+                            ref
+                                .read(driveProvider(folderId).notifier)
+                                .loadMore();
+                          }
+                          return false;
+                        },
+                        child: _list(context, ref, contents),
+                      ),
+              ),
+            ),
+    );
+  }
+
+  Widget _problem(WidgetRef ref, Object error) {
+    final id = folderId;
+    final isOffline = error is ApiError && error.isOffline;
+
+    return ErrorView(
+      icon: isOffline ? LucideIcons.wifiOff : LucideIcons.circleAlert,
+      title: isOffline ? 'No connection' : 'Something went wrong',
+      message: isOffline ? 'Check your internet, then try again.' : '$error',
+      onRetry: () {
+        ref.invalidate(driveProvider(id));
+        if (id != null) ref.invalidate(folderPathProvider(id));
+      },
+    );
+  }
+
+  Widget _gone(BuildContext context) {
+    return EmptyView(
+      icon: LucideIcons.folderX,
+      title: 'Folder not found',
+      message: 'It was deleted or moved to Trash.',
+      action: SizedBox(
+        width: double.infinity,
+        child: AppButton(
+          label: 'Back to My Drive',
+          icon: LucideIcons.arrowLeft,
+          onPressed: () => context.go(Routes.drive),
         ),
       ),
     );
