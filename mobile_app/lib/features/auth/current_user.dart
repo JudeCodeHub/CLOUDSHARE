@@ -1,3 +1,4 @@
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +54,23 @@ class CurrentUser extends AsyncNotifier<User?> {
     } on DioException {
       // The server couldn't be told; forgetting the cookie still logs out here
     }
+    await _forget(cookieJar);
+  }
+
+  // Needs the password, or the email of someone who only uses Google
+  Future<void> deleteAccount(Map<String, String> confirmation) async {
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post<void>('/auth/delete-account', data: confirmation);
+    } on DioException catch (error) {
+      throw ApiError.from(error);
+    }
+    await _forget(ref.read(cookieJarProvider));
+  }
+
+  // Removes what this phone keeps about the account
+  Future<void> _forget(CookieJar cookieJar) async {
     await cookieJar.deleteAll();
     try {
       await ref.read(clearThumbnailsProvider)();

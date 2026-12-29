@@ -2,8 +2,10 @@ import 'dart:typed_data';
 
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/core/api_error.dart';
+import 'package:cloudshare/core/session.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Answers every request with one status, without a network
@@ -26,6 +28,31 @@ class _FakeServer implements HttpClientAdapter {
       status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+// Gives a cookie to whoever asks, and remembers the last request
+class _CookieServer implements HttpClientAdapter {
+  RequestOptions? lastRequest;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    lastRequest = options;
+    return ResponseBody.fromString(
+      '{}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+        'set-cookie': ['session=abc; Path=/'],
       },
     );
   }
@@ -74,5 +101,42 @@ void main() {
 
     expect(from(DioExceptionType.connectionError).isOffline, isTrue);
     expect(from(DioExceptionType.receiveTimeout).message, contains('too long'));
+  });
+
+  test('keeps the login cookie and names the app', () async {
+    final server = _CookieServer();
+    final api = createApiClient(CookieJar())..httpClientAdapter = server;
+    await api.post<void>('/auth/login');
+    await api.get<void>('/auth/me');
+
+    expect(server.lastRequest?.headers['cookie'], 'session=abc');
+    expect(server.lastRequest?.headers['user-agent'], contains('CloudShare/'));
+  });
+
+  test('reports an ended login, but not a wrong password', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final api = container.read(apiClientProvider)
+      ..httpClientAdapter = _FakeServer(401, '{}');
+    Future<void> call(String path) =>
+        api.get<void>(path).then((_) {}, onError: (_) {});
+
+    await call('/auth/login');
+    await call('/auth/me');
+    expect(container.read(sessionEndedProvider), 0);
+    await call('/files');
+    expect(container.read(sessionEndedProvider), 1);
+  });
+
+  test('tells a cancelled request from a lost connection', () {
+    final problem = ApiError.from(
+      DioException(
+        requestOptions: RequestOptions(path: '/health'),
+        type: DioExceptionType.cancel,
+      ),
+    );
+
+    expect(problem.isOffline, isFalse);
+    expect(problem.message, 'Cancelled');
   });
 }

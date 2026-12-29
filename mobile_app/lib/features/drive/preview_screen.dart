@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api_error.dart';
 import '../../core/format.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/state_views.dart';
@@ -185,12 +184,8 @@ class _FilePreview extends ConsumerWidget {
   }
 
   Widget _problem(WidgetRef ref, Object error) {
-    final isOffline = error is ApiError && error.isOffline;
-
-    return ErrorView(
-      icon: isOffline ? LucideIcons.wifiOff : LucideIcons.circleAlert,
-      title: isOffline ? 'No connection' : 'Something went wrong',
-      message: isOffline ? 'Check your internet, then try again.' : '$error',
+    return ErrorView.of(
+      error,
       onRetry: () => ref.invalidate(previewLinkProvider(file.id)),
     );
   }

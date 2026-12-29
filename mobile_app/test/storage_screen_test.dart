@@ -26,7 +26,17 @@ class _FakeServer implements HttpClientAdapter {
     };
     return ResponseBody.fromString(
       jsonEncode(
-        options.path == '/auth/storage'
+        options.path == '/auth/usage'
+            ? {
+                'ai_requests_today': 3,
+                'open_file_requests': 1,
+                'limits': {
+                  'ai_requests': 10,
+                  'file_requests': null,
+                  'file_size_mb': 100,
+                },
+              }
+            : options.path == '/auth/storage'
             ? {
                 'kinds': [
                   kind('images', 3 * 1024, 2),
@@ -89,5 +99,15 @@ void main() {
     expect(find.text('2 files · 3 KB'), findsOneWidget);
     expect(find.text('1 file · 1 KB'), findsOneWidget);
     expect(find.text('1 KB of this is in the trash.'), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      find.textContaining('Largest file'),
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
+    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('3 of 10'), findsOneWidget);
+    expect(find.text('1 of unlimited'), findsOneWidget);
+    expect(find.text('Largest file you can upload: 100 MB'), findsOneWidget);
   });
 }

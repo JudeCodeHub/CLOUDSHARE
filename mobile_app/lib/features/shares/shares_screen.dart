@@ -45,10 +45,8 @@ class SharesScreen extends ConsumerWidget {
       body: shares.when(
         skipError: shares.hasValue,
         loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          message: '$error',
-          onRetry: () => ref.invalidate(sharesProvider),
-        ),
+        error: (error, _) =>
+            ErrorView.of(error, onRetry: () => ref.invalidate(sharesProvider)),
         data: (shares) => RefreshIndicator(
           onRefresh: () => _refresh(context, ref),
           child: shares.isEmpty ? _empty() : _list(shares),

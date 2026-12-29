@@ -170,12 +170,8 @@ class DriveScreen extends ConsumerWidget {
 
   Widget _problem(WidgetRef ref, Object error) {
     final id = folderId;
-    final isOffline = error is ApiError && error.isOffline;
-
-    return ErrorView(
-      icon: isOffline ? LucideIcons.wifiOff : LucideIcons.circleAlert,
-      title: isOffline ? 'No connection' : 'Something went wrong',
-      message: isOffline ? 'Check your internet, then try again.' : '$error',
+    return ErrorView.of(
+      error,
       onRetry: () {
         ref.invalidate(driveProvider(id));
         if (id != null) ref.invalidate(folderPathProvider(id));

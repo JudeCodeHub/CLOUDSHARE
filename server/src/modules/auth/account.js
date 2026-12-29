@@ -1,7 +1,9 @@
+import { env, features } from "../../config/env.js";
 import { query, withUserLock } from "../../db/pool.js";
 import { purgeInBackground } from "../../jobs/cleanup.js";
 import { HttpError } from "../../lib/errors.js";
 import { deleteCustomer } from "../billing/billing.js";
+import { getLimits } from "../plans/plans.js";
 import { REQUEST_STATUS } from "../requests/requests.js";
 import { verifyPassword } from "./passwords.js";
 
@@ -45,7 +47,16 @@ export const getUsage = async (userId) => {
         WHERE r.owner_id = $1 AND ${REQUEST_STATUS} = 'open') AS open_file_requests`,
     [userId],
   );
-  return rows[0];
+  const plan = await getLimits({ query }, userId);
+  return {
+    ...rows[0],
+    limits: {
+      // null without the assistant, and for no limit on file requests
+      ai_requests: features.assistant ? plan.aiRequests : null,
+      file_requests: Number.isFinite(plan.requests) ? plan.requests : null,
+      file_size_mb: Math.min(plan.fileSizeMb, env.MAX_FILE_SIZE_MB),
+    },
+  };
 };
 
 // People without a password type their email instead

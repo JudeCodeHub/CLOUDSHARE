@@ -72,10 +72,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             children: [for (final device in list) _device(device)],
           ),
         ),
-        AsyncError(:final error) => ErrorView(
-          message: '$error',
-          onRetry: _reload,
-        ),
+        AsyncError(:final error) => ErrorView.of(error, onRetry: _reload),
         _ => const LoadingView(),
       },
       bottomNavigationBar: list == null || list.length < 2

@@ -117,8 +117,16 @@ test("used storage is split by kind of file", async () => {
 
 test("usage counts today's questions and the open requests", async () => {
   const user = await server.createUser();
-  const getUsage = async () => (await user.get("/api/auth/usage")).data;
-  assert.deepEqual(await getUsage(), {
+  const getCounts = async () => {
+    const { data } = await user.get("/api/auth/usage");
+    const { limits, ...counts } = data;
+    return counts;
+  };
+  const { limits } = (await user.get("/api/auth/usage")).data;
+  assert.equal(limits.file_requests, 2);
+  // The tests run with a lower cap than the free plan's 100 MB
+  assert.equal(limits.file_size_mb, 8);
+  assert.deepEqual(await getCounts(), {
     ai_requests_today: 0,
     open_file_requests: 0,
   });
@@ -134,7 +142,7 @@ test("usage counts today's questions and the open requests", async () => {
      VALUES ($1, current_date, 1), ($1, current_date - 2, 5)`,
     [user.id],
   );
-  assert.deepEqual(await getUsage(), {
+  assert.deepEqual(await getCounts(), {
     ai_requests_today: 1,
     open_file_requests: 1,
   });

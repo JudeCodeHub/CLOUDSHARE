@@ -49,10 +49,8 @@ class TrashScreen extends ConsumerWidget {
       body: trash.when(
         skipError: trash.hasValue,
         loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          message: '$error',
-          onRetry: () => ref.invalidate(trashProvider),
-        ),
+        error: (error, _) =>
+            ErrorView.of(error, onRetry: () => ref.invalidate(trashProvider)),
         data: (trash) => RefreshIndicator(
           onRefresh: () => _refresh(context, ref),
           child: trash.folders.isEmpty && trash.files.isEmpty
