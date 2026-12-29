@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloudshare/app/theme.dart';
+import 'package:cloudshare/features/drive/download.dart';
 import 'package:cloudshare/features/drive/drive_file.dart';
 import 'package:cloudshare/features/drive/image_preview.dart';
 import 'package:cloudshare/features/drive/preview_link.dart';
@@ -76,5 +77,35 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(400, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('2 of 2 · swipe for more'), findsOneWidget);
+  });
+
+  testWidgets('downloads the file that is showing', (tester) async {
+    final downloaded = <String>[];
+    final file = _file('a.zip', 'application/zip');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          startDownloadProvider.overrideWithValue(
+            (file) async => downloaded.add(file.name),
+          ),
+          previewLinkProvider.overrideWith(
+            (ref, _) => (previewUrl: 'p', downloadUrl: 'd'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: lightTheme(),
+          home: PreviewScreen(files: [file]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download file'));
+    await tester.pumpAndSettle();
+
+    expect(downloaded, ['a.zip', 'a.zip']);
+    expect(find.text('Downloading a.zip'), findsOneWidget);
   });
 }
