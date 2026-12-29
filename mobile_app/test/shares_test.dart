@@ -39,7 +39,11 @@ class FakeShares implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     Object body = {'shares': shares};
-    if (options.method != 'GET') {
+    if (options.method == 'DELETE') {
+      sent.add('${options.method} ${options.path}');
+      shares.clear();
+      body = {'message': 'Share link revoked'};
+    } else if (options.method != 'GET') {
       sent.add('${options.method} ${options.path} ${jsonEncode(options.data)}');
       final data = (options.data as Map).cast<String, Object?>();
       final saved = link(
@@ -166,6 +170,28 @@ void main() {
     expect(server.sent.single, isNot(contains('"password"')));
     expect(find.text('Link updated'), findsOneWidget);
     expect(find.text('View only'), findsOneWidget);
+  });
+
+  testWidgets('asks before deleting a link', (tester) async {
+    final server = FakeShares()..shares.add(FakeShares.link());
+    await openWith(tester, server, const SharesScreen());
+
+    Future<void> choose(String button) async {
+      await tester.tap(find.byTooltip('More for notes.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete link'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Cancel');
+    expect(server.sent, isEmpty);
+
+    await choose('Delete');
+    expect(server.sent, ['DELETE /shares/s1']);
+    expect(find.text('Link deleted'), findsOneWidget);
+    expect(find.text('No shared links'), findsOneWidget);
   });
 
   testWidgets('copies and sends a link', (tester) async {

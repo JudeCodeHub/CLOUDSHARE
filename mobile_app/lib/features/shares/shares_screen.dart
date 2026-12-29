@@ -1,8 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/config.dart';
 import '../../widgets/overlays.dart';
@@ -136,6 +138,13 @@ class ShareCard extends StatelessWidget {
                       onTap: () => _edit(context),
                       child: const Text('Edit link'),
                     ),
+                    PopupMenuItem(
+                      onTap: () => _delete(context),
+                      child: Text(
+                        'Delete link',
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -186,6 +195,33 @@ class ShareCard extends StatelessWidget {
       name: share.name,
       isFolder: share.isFolder,
     );
+  }
+
+  // Asks first, because the same address can't be made again
+  Future<void> _delete(BuildContext context) async {
+    // The card is gone once the list reloads
+    final container = ProviderScope.containerOf(context);
+    final screen = Navigator.of(context, rootNavigator: true).context;
+    final isSure = await confirmAction(
+      context,
+      title: 'Delete link?',
+      message:
+          'The link to "${share.name}" will stop working. '
+          'The item itself is not deleted.',
+      actionLabel: 'Delete',
+      isDangerous: true,
+    );
+    if (!isSure) return;
+    var message = 'Link deleted';
+    try {
+      await container
+          .read(apiClientProvider)
+          .delete<void>('/shares/${share.id}');
+      container.invalidate(sharesProvider);
+    } on DioException catch (error) {
+      message = ApiError.from(error).message;
+    }
+    if (screen.mounted) showMessage(screen, message);
   }
 
   Widget _icon() {
