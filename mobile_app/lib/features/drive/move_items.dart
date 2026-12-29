@@ -9,25 +9,27 @@ import 'drive_contents.dart';
 import 'folder_path.dart';
 import 'folder_picker.dart';
 
-// Asks where to, then moves one file or folder there
-Future<void> moveItem(
+// Asks where to, then moves the files and folders there
+Future<void> moveItems(
   BuildContext context, {
-  required String name,
+  required String title,
   required String? from,
-  String? fileId,
-  String? folderId,
+  Set<String> fileIds = const {},
+  Set<String> folderIds = const {},
+  VoidCallback? onChosen,
 }) async {
   // The row that was tapped can be gone before the server answers
   final container = ProviderScope.containerOf(context);
   final screen = Navigator.of(context, rootNavigator: true).context;
   final target = await pickFolder(
     context,
-    title: 'Move $name',
+    title: title,
     from: from,
     // A folder can't go inside itself
-    hidden: {?folderId},
+    hidden: folderIds,
   );
   if (target == null) return;
+  onChosen?.call();
 
   var message = 'Moved';
   try {
@@ -37,8 +39,8 @@ Future<void> moveItem(
           '/items/move',
           data: {
             'items': {
-              'folder_ids': [?folderId],
-              'file_ids': [?fileId],
+              'folder_ids': [...folderIds],
+              'file_ids': [...fileIds],
             },
             'target_folder': target.id,
           },

@@ -372,6 +372,37 @@ void main() {
     expect(find.byTooltip('More for notes.pdf'), findsOneWidget);
   });
 
+  testWidgets('moves and trashes the selected items', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    Future<void> selectBoth() async {
+      await tester.longPress(find.text('notes.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Select all'));
+      await tester.pumpAndSettle();
+    }
+
+    await selectBoth();
+    await tester.tap(find.text('Trash'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsNothing);
+    expect(find.text('Moved to Trash'), findsOneWidget);
+    expect(server.trashed, [
+      '/items/trash {"folder_ids":["f1"],"file_ids":["a1"]}',
+    ]);
+
+    // A selected folder is not offered as a place to move to
+    await selectBoth();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+    expect(titled('Move 2 items'), findsOneWidget);
+    expect(find.text('No folders here'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+  });
+
   testWidgets('says when there is no connection', (tester) async {
     final server = _FakeServer()..isOffline = true;
     await _open(tester, server);

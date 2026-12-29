@@ -8,18 +8,18 @@ import '../../widgets/overlays.dart';
 import 'drive_contents.dart';
 import 'folder_path.dart';
 
-// Moves one file or folder to Trash at once, and offers to bring it back
-Future<void> trashItem(
+// Moves files and folders to Trash at once, and offers to bring them back
+Future<void> trashItems(
   BuildContext context, {
-  String? fileId,
-  String? folderId,
+  Set<String> fileIds = const {},
+  Set<String> folderIds = const {},
 }) async {
   // The row that was tapped is gone once the list reloads
   final container = ProviderScope.containerOf(context);
   final screen = Navigator.of(context, rootNavigator: true).context;
   final items = {
-    'folder_ids': [?folderId],
-    'file_ids': [?fileId],
+    'folder_ids': [...folderIds],
+    'file_ids': [...fileIds],
   };
 
   // The server's message if it failed

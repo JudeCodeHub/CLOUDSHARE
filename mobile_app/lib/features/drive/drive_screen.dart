@@ -17,10 +17,12 @@ import 'file_tile.dart';
 import 'folder_card.dart';
 import 'folder_path.dart';
 import 'item_actions.dart';
+import 'move_items.dart';
 import 'preview_screen.dart';
 import 'selection.dart';
 import 'selection_bars.dart';
 import 'sort_order.dart';
+import 'trash_items.dart';
 import 'view_choice.dart';
 
 // My Drive or one folder: folder cards, then files as rows or tiles
@@ -60,7 +62,9 @@ class DriveScreen extends ConsumerWidget {
               ),
               bottom: id == null || isGone ? null : Breadcrumbs(path: path),
             ),
-      bottomNavigationBar: selection == null ? null : const SelectionActions(),
+      bottomNavigationBar: selection == null
+          ? null
+          : _actions(context, selection, choice),
       body: isGone
           ? _gone(context)
           : drive.when(
@@ -96,6 +100,34 @@ class DriveScreen extends ConsumerWidget {
         if (!didPop) choice.clear();
       },
       child: screen,
+    );
+  }
+
+  // The selection ends as soon as its items are on their way
+  Widget _actions(
+    BuildContext context,
+    Selection selection,
+    SelectionChoice choice,
+  ) {
+    final count = selection.files.length + selection.folders.length;
+
+    return SelectionActions(
+      onMove: () => moveItems(
+        context,
+        title: count == 1 ? 'Move 1 item' : 'Move $count items',
+        from: folderId,
+        fileIds: selection.files,
+        folderIds: selection.folders,
+        onChosen: choice.clear,
+      ),
+      onTrash: () {
+        trashItems(
+          context,
+          fileIds: selection.files,
+          folderIds: selection.folders,
+        );
+        choice.clear();
+      },
     );
   }
 
