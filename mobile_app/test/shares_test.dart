@@ -25,6 +25,7 @@ class FakeShares implements HttpClientAdapter {
     'resource_type': 'file',
     'resource_id': 'a1',
     'access_count': 12,
+    'download_count': 3,
     'max_downloads': null,
     'expires_at': null,
     'has_password': false,
@@ -100,12 +101,17 @@ void main() {
     expect(expiryText(DateTime(2026, 6, 6, 12), now: now), 'expires in 5 days');
   });
 
+  test('counts downloads against the limit', () {
+    expect(downloadsText(1, null), '1 download');
+    expect(downloadsText(3, 10), '3 of 10 downloads');
+  });
+
   testWidgets('lists the shared links', (tester) async {
     final server = FakeShares()..shares.add(FakeShares.link());
     await openWith(tester, server, const SharesScreen());
 
     expect(find.text('notes.pdf'), findsOneWidget);
-    expect(find.text('12 views · never expires'), findsOneWidget);
+    expect(find.text('12 views · 3 downloads · never expires'), findsOneWidget);
     expect(find.text('Can download'), findsOneWidget);
   });
 
