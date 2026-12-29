@@ -1,13 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/drive/add_menu.dart';
+import '../features/drive/selection.dart';
 import '../features/drive/shared_files.dart';
 import '../features/drive/upload_card.dart';
 
 // The bottom bar around the four tabs, and the add button on Drive
-class HomeShell extends StatelessWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -25,8 +27,14 @@ class HomeShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDrive = shell.currentIndex == 0;
+    final selection = ref.watch(selectionProvider);
+    // The screen then shows its own bar in place of the tabs
+    final isSelecting =
+        isDrive &&
+        selection != null &&
+        selection.folderId == GoRouter.of(context).state.pathParameters['id'];
 
     // Back on another tab's first screen goes to Drive, not out of the app
     return PopScope(
@@ -47,7 +55,7 @@ class HomeShell extends StatelessWidget {
             ),
           ],
         ),
-        floatingActionButton: isDrive
+        floatingActionButton: isDrive && !isSelecting
             ? FloatingActionButton(
                 tooltip: 'Add',
                 onPressed: () => showAddMenu(
@@ -58,22 +66,24 @@ class HomeShell extends StatelessWidget {
                 child: const Icon(LucideIcons.plus, size: 28),
               )
             : null,
-        bottomNavigationBar: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-          ),
-          child: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            onDestinationSelected: _openTab,
-            destinations: [
-              for (final (icon, label) in _tabs)
-                NavigationDestination(icon: Icon(icon), label: label),
-            ],
-          ),
-        ),
+        bottomNavigationBar: isSelecting
+            ? null
+            : DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                ),
+                child: NavigationBar(
+                  selectedIndex: shell.currentIndex,
+                  onDestinationSelected: _openTab,
+                  destinations: [
+                    for (final (icon, label) in _tabs)
+                      NavigationDestination(icon: Icon(icon), label: label),
+                  ],
+                ),
+              ),
       ),
     );
   }

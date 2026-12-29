@@ -5,16 +5,27 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drive_file.dart';
 import 'file_kind.dart';
+import 'selection_bars.dart';
 import 'thumbnails.dart';
 
 // One file in the grid: its picture or type icon, with the name under it
 class FileTile extends StatelessWidget {
-  const FileTile({super.key, required this.file, this.onTap, this.onMore});
+  const FileTile({
+    super.key,
+    required this.file,
+    this.onTap,
+    this.onMore,
+    this.onLongPress,
+    this.isSelected,
+  });
 
   final DriveFile file;
   final VoidCallback? onTap;
   // Opens the file's actions; without it there is no button
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
+  // Null while not selecting
+  final bool? isSelected;
 
   static const _pictureHeight = 96.0;
 
@@ -33,6 +44,7 @@ class FileTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -64,7 +76,12 @@ class FileTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (onMore != null)
+                  if (isSelected case final selected?)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: SelectionMark(isSelected: selected),
+                    )
+                  else if (onMore != null)
                     IconButton(
                       tooltip: 'More for ${file.name}',
                       icon: const Icon(LucideIcons.ellipsisVertical, size: 18),

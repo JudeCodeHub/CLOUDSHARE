@@ -348,6 +348,30 @@ void main() {
     expect(server.trashed, ['/items/trash $items', '/items/restore $items']);
   });
 
+  testWidgets('selects many after a long press', (tester) async {
+    await _open(tester, _FakeServer());
+
+    await tester.longPress(find.text('notes.pdf'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byTooltip('More for notes.pdf'), findsNothing);
+
+    // A tap now ticks instead of opening
+    await tester.tap(find.text('University'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.text('University'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Select all'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(titled('My Drive'), findsOneWidget);
+    expect(find.byTooltip('More for notes.pdf'), findsOneWidget);
+  });
+
   testWidgets('says when there is no connection', (tester) async {
     final server = _FakeServer()..isOffline = true;
     await _open(tester, server);

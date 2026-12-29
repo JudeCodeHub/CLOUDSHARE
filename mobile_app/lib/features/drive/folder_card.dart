@@ -3,15 +3,26 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drive_folder.dart';
 import 'folder_look.dart';
+import 'selection_bars.dart';
 
 // One folder in the grid: its icon, name and number of items
 class FolderCard extends StatelessWidget {
-  const FolderCard({super.key, required this.folder, this.onTap, this.onMore});
+  const FolderCard({
+    super.key,
+    required this.folder,
+    this.onTap,
+    this.onMore,
+    this.onLongPress,
+    this.isSelected,
+  });
 
   final DriveFolder folder;
   final VoidCallback? onTap;
   // Opens the folder's actions; without it there is no button
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
+  // Null while not selecting
+  final bool? isSelected;
 
   // The card's height, which grows with the phone's text size
   static double heightFor(BuildContext context) =>
@@ -32,6 +43,7 @@ class FolderCard extends StatelessWidget {
         children: [
           InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -67,7 +79,13 @@ class FolderCard extends StatelessWidget {
               ),
             ),
           ),
-          if (onMore != null)
+          if (isSelected case final selected?)
+            Positioned(
+              top: 17,
+              right: 13,
+              child: IgnorePointer(child: SelectionMark(isSelected: selected)),
+            )
+          else if (onMore != null)
             Positioned(
               top: 4,
               right: 0,
