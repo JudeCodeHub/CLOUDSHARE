@@ -56,7 +56,7 @@ Future<void> showAddMenu(BuildContext context, {String? parentId}) async {
   }
 }
 
-// Picks files, then sends them one after another
+// Picks files and puts them in the upload queue
 Future<void> _upload(
   BuildContext context,
   Provider<Future<List<PickedFile>> Function()> picker,
@@ -72,8 +72,5 @@ Future<void> _upload(
   }
   if (files.isEmpty) return;
 
-  final message = await container
-      .read(uploadsProvider.notifier)
-      .send(files, folderId: folderId);
-  if (context.mounted) showMessage(context, message);
+  container.read(uploadsProvider.notifier).add(files, folderId: folderId);
 }
