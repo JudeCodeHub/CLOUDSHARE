@@ -13,6 +13,7 @@ import 'file_row.dart';
 import 'file_tile.dart';
 import 'folder_card.dart';
 import 'folder_path.dart';
+import 'sort_order.dart';
 import 'view_choice.dart';
 
 // My Drive or one folder: folder cards, then files as rows or tiles
@@ -65,20 +66,63 @@ class DriveScreen extends ConsumerWidget {
     );
   }
 
-  Widget _viewButton(WidgetRef ref, bool isGrid) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: IconButton(
-          tooltip: isGrid ? 'Show as list' : 'Show as grid',
-          icon: Icon(
-            isGrid ? LucideIcons.list : LucideIcons.layoutGrid,
-            size: 19,
+  // The sort order on the left, grid or list on the right
+  Widget _toolbar(BuildContext context, WidgetRef ref, bool isGrid) {
+    final sort = ref.watch(sortChoiceProvider);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton.icon(
+            onPressed: () => _chooseSort(context, ref, sort),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              minimumSize: const Size(48, 48),
+            ),
+            icon: const Icon(LucideIcons.arrowUpDown, size: 15),
+            label: Text(sort.shortLabel),
           ),
-          onPressed: () => ref.read(gridChoiceProvider.notifier).toggle(),
-        ),
+          IconButton(
+            tooltip: isGrid ? 'Show as list' : 'Show as grid',
+            icon: Icon(
+              isGrid ? LucideIcons.list : LucideIcons.layoutGrid,
+              size: 19,
+            ),
+            onPressed: () => ref.read(gridChoiceProvider.notifier).toggle(),
+          ),
+        ],
       ),
+    );
+  }
+
+  Future<void> _chooseSort(
+    BuildContext context,
+    WidgetRef ref,
+    SortOrder current,
+  ) async {
+    final choice = ref.read(sortChoiceProvider.notifier);
+    await showAppSheet<void>(
+      context,
+      title: 'Sort by',
+      children: [
+        for (final order in SortOrder.values)
+          Builder(
+            builder: (context) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(order.label),
+              selected: order == current,
+              trailing: order == current
+                  ? const Icon(LucideIcons.check, size: 20)
+                  : null,
+              onTap: () {
+                Navigator.pop(context);
+                choice.choose(order);
+              },
+            ),
+          ),
+      ],
     );
   }
 
@@ -180,7 +224,7 @@ class DriveScreen extends ConsumerWidget {
       // Can be pulled even when everything fits on the screen
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(child: _viewButton(ref, isGrid)),
+        SliverToBoxAdapter(child: _toolbar(context, ref, isGrid)),
         if (contents.folders.isNotEmpty) ...[
           const _Heading('Folders'),
           SliverPadding(

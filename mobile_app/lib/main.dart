@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app.dart';
 import 'core/cookie_store.dart';
 import 'core/first_visit.dart';
+import 'features/drive/sort_order.dart';
 import 'features/drive/view_choice.dart';
 
 Future<void> main() async {
@@ -25,6 +26,9 @@ Future<void> main() async {
         ),
         gridChoiceProvider.overrideWith(
           () => GridChoice(File('$folder/grid_view')),
+        ),
+        sortChoiceProvider.overrideWith(
+          () => SortChoice(File('$folder/sort_order')),
         ),
       ],
       child: const CloudShareApp(),

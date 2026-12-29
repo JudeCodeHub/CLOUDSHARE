@@ -9,6 +9,7 @@ import 'package:cloudshare/features/drive/drive_screen.dart';
 import 'package:cloudshare/features/drive/file_row.dart';
 import 'package:cloudshare/features/drive/file_tile.dart';
 import 'package:cloudshare/features/drive/folder_card.dart';
+import 'package:cloudshare/features/drive/sort_order.dart';
 import 'package:cloudshare/features/drive/view_choice.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -113,8 +114,8 @@ void main() {
     expect(find.text('University'), findsOneWidget);
     expect(find.text('notes.pdf'), findsOneWidget);
     expect(server.asked, [
-      '/folders?parent_id=null',
-      '/files?folder_id=null&limit=50&offset=0',
+      '/folders?parent_id=null&sort=date_desc',
+      '/files?folder_id=null&sort=date_desc&limit=50&offset=0',
     ]);
   });
 
@@ -176,8 +177,11 @@ void main() {
 
     await openCard();
     expect(titled('University'), findsOneWidget);
-    expect(server.asked, contains('/folders?parent_id=f1'));
-    expect(server.asked, contains('/files?folder_id=f1&limit=50&offset=0'));
+    expect(server.asked, contains('/folders?parent_id=f1&sort=date_desc'));
+    expect(
+      server.asked,
+      contains('/files?folder_id=f1&sort=date_desc&limit=50&offset=0'),
+    );
 
     expect(find.widgetWithText(TextButton, 'Study'), findsOneWidget);
 
@@ -226,7 +230,7 @@ void main() {
     expect(find.text('file 119'), findsOneWidget);
     expect(server.asked.where((url) => url.startsWith('/files')), [
       for (final offset in [0, 50, 100])
-        '/files?folder_id=null&limit=50&offset=$offset',
+        '/files?folder_id=null&sort=date_desc&limit=50&offset=$offset',
     ]);
   });
 
@@ -271,5 +275,38 @@ void main() {
     expect(startApp().read(gridChoiceProvider), isTrue);
     startApp().read(gridChoiceProvider.notifier).toggle();
     expect(startApp().read(gridChoiceProvider), isFalse);
+  });
+
+  testWidgets('sorts again when another order is chosen', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Largest first'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Largest'), findsOneWidget);
+    expect(server.asked, contains('/folders?parent_id=null&sort=size_desc'));
+    expect(
+      server.asked,
+      contains('/files?folder_id=null&sort=size_desc&limit=50&offset=0'),
+    );
+  });
+
+  test('remembers the chosen order', () async {
+    final folder = await Directory.systemTemp.createTemp('sort');
+    addTearDown(() => folder.delete(recursive: true));
+    ProviderContainer startApp() => ProviderContainer.test(
+      overrides: [
+        sortChoiceProvider.overrideWith(
+          () => SortChoice(File('${folder.path}/sort_order')),
+        ),
+      ],
+    );
+
+    expect(startApp().read(sortChoiceProvider), SortOrder.newest);
+    startApp().read(sortChoiceProvider.notifier).choose(SortOrder.nameAsc);
+    expect(startApp().read(sortChoiceProvider), SortOrder.nameAsc);
   });
 }
