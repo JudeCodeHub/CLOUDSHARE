@@ -12,6 +12,7 @@ import '../features/auth/welcome_screen.dart';
 import '../features/drive/drive_screen.dart';
 import '../features/drive/uploads_screen.dart';
 import '../features/search/search_screen.dart';
+import '../features/settings/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shares/shares_screen.dart';
 import '../features/trash/trash_screen.dart';
@@ -31,6 +32,7 @@ abstract final class Routes {
   static const shared = '/shared';
   static const trash = '/trash';
   static const settings = '/settings';
+  static const profile = '/settings/profile';
   static const uploads = '/uploads';
 }
 
@@ -120,6 +122,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.settings,
                 builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'profile',
+                    builder: (context, state) => const ProfileScreen(),
+                  ),
+                ],
               ),
             ],
           ),

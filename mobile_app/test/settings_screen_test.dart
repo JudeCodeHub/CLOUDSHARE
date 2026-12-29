@@ -1,10 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloudshare/app/app.dart';
+import 'package:cloudshare/app/theme.dart';
+import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
 import 'package:cloudshare/features/drive/drive_contents.dart';
+import 'package:cloudshare/features/settings/profile_screen.dart';
 import 'package:cloudshare/features/settings/theme_choice.dart';
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +25,39 @@ const _user = User(
   storageLimit: 1024 * 1024,
   hasPassword: true,
 );
+
+class _FakeServer implements HttpClientAdapter {
+  final saved = <Object?>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.method == 'PATCH') saved.add(options.data);
+    return ResponseBody.fromString(
+      jsonEncode({
+        'user': {
+          'id': _user.id,
+          'name': saved.isEmpty ? _user.name : (saved.last as Map)['name'],
+          'email': _user.email,
+          'plan': _user.plan,
+          'storage_used': _user.storageUsed,
+          'storage_limit': _user.storageLimit,
+          'has_password': true,
+        },
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   testWidgets('shows the account and changes the theme', (tester) async {
@@ -51,6 +91,36 @@ void main() {
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(shown(), Brightness.dark);
+  });
+
+  testWidgets('saves a new name', (tester) async {
+    final server = _FakeServer();
+    final api = createApiClient(CookieJar())..httpClientAdapter = server;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => _user),
+        ],
+        child: MaterialApp(theme: lightTheme(), home: const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), ' ');
+    await tester.tap(find.text('Save name'));
+    await tester.pump();
+    expect(find.text('Name is required'), findsOneWidget);
+    expect(server.saved, isEmpty);
+
+    await tester.enterText(find.byType(TextFormField), 'Sam Silva');
+    await tester.tap(find.text('Save name'));
+    await tester.pumpAndSettle();
+    expect(server.saved, [
+      {'name': 'Sam Silva'},
+    ]);
+    expect(find.text('Name saved'), findsOneWidget);
+    expect(find.text('SS'), findsOneWidget);
   });
 
   test('remembers the chosen theme', () async {

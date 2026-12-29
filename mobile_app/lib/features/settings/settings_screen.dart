@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/overlays.dart';
@@ -39,7 +41,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const _Heading('Appearance'),
           _themes(),
           const _Heading('Account'),
-          _row(LucideIcons.user, 'Profile and password'),
+          _row(
+            LucideIcons.user,
+            'Profile and password',
+            onTap: () => context.push(Routes.profile),
+          ),
           _row(LucideIcons.smartphone, 'Devices'),
           _row(
             LucideIcons.chartPie,
@@ -134,12 +140,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  // These screens come in the next steps
+  // Rows without a screen yet say so
   Widget _row(
     IconData icon,
     String label, {
     String? value,
     bool isDanger = false,
+    VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
     final color = isDanger
@@ -161,7 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const Icon(LucideIcons.chevronRight, size: 18),
         ],
       ),
-      onTap: () => showMessage(context, '$label comes soon'),
+      onTap: onTap ?? () => showMessage(context, '$label comes soon'),
     );
   }
 }
