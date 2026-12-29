@@ -16,6 +16,7 @@ class DriveContents {
     required this.folders,
     required this.files,
     this.hasMore = false,
+    this.isLoadingMore = false,
     this.problem,
   });
 
@@ -23,6 +24,7 @@ class DriveContents {
   final List<DriveFile> files;
   // Whether the server may have more files
   final bool hasMore;
+  final bool isLoadingMore;
   // Why the last request for more failed
   final ApiError? problem;
 
@@ -75,7 +77,6 @@ class DriveNotifier extends AsyncNotifier<DriveContents> {
   DriveNotifier(this.folderId);
 
   final String? folderId;
-  bool _isLoadingMore = false;
 
   @override
   Future<DriveContents> build() {
@@ -86,8 +87,15 @@ class DriveNotifier extends AsyncNotifier<DriveContents> {
 
   Future<void> loadMore() async {
     final shown = state.value;
-    if (shown == null || !shown.hasMore || _isLoadingMore) return;
-    _isLoadingMore = true;
+    if (shown == null || !shown.hasMore || shown.isLoadingMore) return;
+    final loading = DriveContents(
+      folders: shown.folders,
+      files: shown.files,
+      hasMore: true,
+      isLoadingMore: true,
+    );
+    state = AsyncData(loading);
+
     DriveContents next;
     try {
       final more = await _fetchFiles(
@@ -109,11 +117,9 @@ class DriveNotifier extends AsyncNotifier<DriveContents> {
         hasMore: true,
         problem: ApiError.from(error),
       );
-    } finally {
-      _isLoadingMore = false;
     }
     // Dropped if the list was reloaded or closed in the meantime
-    if (ref.mounted && identical(state.value, shown)) state = AsyncData(next);
+    if (ref.mounted && identical(state.value, loading)) state = AsyncData(next);
   }
 }
 

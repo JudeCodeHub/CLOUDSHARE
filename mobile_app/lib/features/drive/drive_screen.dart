@@ -10,10 +10,12 @@ import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
 import 'drive_contents.dart';
 import 'file_row.dart';
+import 'file_tile.dart';
 import 'folder_card.dart';
 import 'folder_path.dart';
+import 'view_choice.dart';
 
-// My Drive or one folder: folder cards, then files
+// My Drive or one folder: folder cards, then files as rows or tiles
 class DriveScreen extends ConsumerWidget {
   const DriveScreen({super.key, this.folderId, this.title});
 
@@ -63,8 +65,65 @@ class DriveScreen extends ConsumerWidget {
     );
   }
 
+  Widget _viewButton(WidgetRef ref, bool isGrid) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: IconButton(
+          tooltip: isGrid ? 'Show as list' : 'Show as grid',
+          icon: Icon(
+            isGrid ? LucideIcons.list : LucideIcons.layoutGrid,
+            size: 19,
+          ),
+          onPressed: () => ref.read(gridChoiceProvider.notifier).toggle(),
+        ),
+      ),
+    );
+  }
+
+  Widget _rows(WidgetRef ref, DriveContents contents) {
+    return SliverList.builder(
+      // One extra row under the files while there are more
+      itemCount: contents.files.length + (contents.hasMore ? 1 : 0),
+      itemBuilder: (context, index) => index < contents.files.length
+          ? FileRow(file: contents.files[index])
+          : _more(ref, contents),
+    );
+  }
+
+  List<Widget> _tiles(
+    BuildContext context,
+    WidgetRef ref,
+    DriveContents contents,
+  ) {
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: FileTile.heightFor(context),
+          ),
+          itemCount: contents.files.length,
+          itemBuilder: (context, index) =>
+              FileTile(file: contents.files[index]),
+        ),
+      ),
+      if (contents.hasMore) SliverToBoxAdapter(child: _more(ref, contents)),
+    ];
+  }
+
   // Under the last file while there are more to come
-  Widget _more(WidgetRef ref, ApiError? problem) {
+  Widget _more(WidgetRef ref, DriveContents contents) {
+    final problem = contents.problem;
+    // Empty until scrolling asks for more, so nothing spins off screen
+    if (problem == null && !contents.isLoadingMore) {
+      return const SizedBox(height: 68);
+    }
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: problem == null
@@ -115,10 +174,13 @@ class DriveScreen extends ConsumerWidget {
   }
 
   Widget _list(BuildContext context, WidgetRef ref, DriveContents contents) {
+    final isGrid = ref.watch(gridChoiceProvider);
+
     return CustomScrollView(
       // Can be pulled even when everything fits on the screen
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        SliverToBoxAdapter(child: _viewButton(ref, isGrid)),
         if (contents.folders.isNotEmpty) ...[
           const _Heading('Folders'),
           SliverPadding(
@@ -143,13 +205,10 @@ class DriveScreen extends ConsumerWidget {
         ],
         if (contents.files.isNotEmpty) ...[
           const _Heading('Files'),
-          SliverList.builder(
-            // One extra row under the files while there are more
-            itemCount: contents.files.length + (contents.hasMore ? 1 : 0),
-            itemBuilder: (context, index) => index < contents.files.length
-                ? FileRow(file: contents.files[index])
-                : _more(ref, contents.problem),
-          ),
+          if (isGrid)
+            ..._tiles(context, ref, contents)
+          else
+            _rows(ref, contents),
         ],
         // Room to scroll the last item above the + button
         const SliverPadding(padding: EdgeInsets.only(bottom: 88)),

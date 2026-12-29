@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/drive/drive_screen.dart';
+import 'package:cloudshare/features/drive/file_row.dart';
+import 'package:cloudshare/features/drive/file_tile.dart';
 import 'package:cloudshare/features/drive/folder_card.dart';
+import 'package:cloudshare/features/drive/view_choice.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -224,5 +228,48 @@ void main() {
       for (final offset in [0, 50, 100])
         '/files?folder_id=null&limit=50&offset=$offset',
     ]);
+  });
+
+  testWidgets('switches to a grid of files and back', (tester) async {
+    await _open(tester, _FakeServer());
+
+    await tester.tap(find.byTooltip('Show as grid'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FileTile), findsOneWidget);
+    expect(find.byType(FileRow), findsNothing);
+    expect(find.byType(FolderCard), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Show as list'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FileRow), findsOneWidget);
+  });
+
+  testWidgets('loads more in the grid too', (tester) async {
+    final server = _FakeServer()..fileCount = 60;
+    await _open(tester, server);
+    await tester.tap(find.byTooltip('Show as grid'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('file 59'), 500);
+    await tester.pumpAndSettle();
+    expect(find.text('file 59'), findsOneWidget);
+  });
+
+  test('remembers the chosen view', () async {
+    final folder = await Directory.systemTemp.createTemp('view');
+    addTearDown(() => folder.delete(recursive: true));
+    ProviderContainer startApp() => ProviderContainer.test(
+      overrides: [
+        gridChoiceProvider.overrideWith(
+          () => GridChoice(File('${folder.path}/grid_view')),
+        ),
+      ],
+    );
+
+    expect(startApp().read(gridChoiceProvider), isFalse);
+    startApp().read(gridChoiceProvider.notifier).toggle();
+    expect(startApp().read(gridChoiceProvider), isTrue);
+    startApp().read(gridChoiceProvider.notifier).toggle();
+    expect(startApp().read(gridChoiceProvider), isFalse);
   });
 }

@@ -20,3 +20,24 @@ final thumbnailImageProvider = Provider<ThumbnailImage>((ref) {
 final clearThumbnailsProvider = Provider<Future<void> Function()>(
   (ref) => DefaultCacheManager().emptyCache,
 );
+
+// The file's picture; the fallback shows until it loads, or if there is none
+class Thumbnail extends ConsumerWidget {
+  const Thumbnail({super.key, required this.file, required this.fallback});
+
+  final DriveFile file;
+  final Widget fallback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (file.thumbnailUrl == null) return fallback;
+
+    return Image(
+      image: ref.watch(thumbnailImageProvider)(file),
+      fit: BoxFit.cover,
+      frameBuilder: (context, child, frame, wasLoaded) =>
+          wasLoaded || frame != null ? child : fallback,
+      errorBuilder: (context, error, stackTrace) => fallback,
+    );
+  }
+}

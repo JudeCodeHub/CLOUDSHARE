@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app.dart';
 import 'core/cookie_store.dart';
 import 'core/first_visit.dart';
+import 'features/drive/view_choice.dart';
 
 Future<void> main() async {
   // Needed before asking Android for the app's folder
@@ -21,6 +22,9 @@ Future<void> main() async {
         cookieJarProvider.overrideWithValue(savedCookieJar(folder)),
         hasLoggedInProvider.overrideWith(
           () => HasLoggedIn(File('$folder/has_logged_in')),
+        ),
+        gridChoiceProvider.overrideWith(
+          () => GridChoice(File('$folder/grid_view')),
         ),
       ],
       child: const CloudShareApp(),
