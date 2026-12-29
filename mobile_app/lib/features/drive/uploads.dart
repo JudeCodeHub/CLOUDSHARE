@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_error.dart';
 import '../auth/current_user.dart';
-import 'drive_contents.dart';
 import 'picked_file.dart';
+import 'refresh_items.dart';
 import 'upload.dart';
 import 'upload_limits.dart';
 
@@ -168,7 +168,7 @@ class Uploads extends Notifier<List<UploadItem>> {
     _sendingId = null;
     _isRunning = false;
     // Every open screen, as folder counts change too
-    ref.invalidate(driveProvider);
+    refreshItems(ref.invalidate);
   }
 
   void _fail(int id, String problem) {

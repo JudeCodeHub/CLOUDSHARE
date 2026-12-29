@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../widgets/app_button.dart';
-import 'drive_contents.dart';
 import 'drive_file.dart';
 import 'item_name.dart';
+import 'refresh_items.dart';
 
 Future<void> showRenameFile(BuildContext context, DriveFile file) {
   return showDialog<void>(
@@ -62,7 +62,7 @@ class _RenameFileDialogState extends ConsumerState<_RenameFileDialog> {
       await ref
           .read(apiClientProvider)
           .patch<void>('/files/${widget.file.id}/rename', data: {'name': name});
-      container.invalidate(driveProvider);
+      refreshItems(container.invalidate);
       if (mounted) Navigator.pop(context);
     } on DioException catch (error) {
       if (!mounted) return;

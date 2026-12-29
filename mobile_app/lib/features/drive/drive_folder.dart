@@ -6,6 +6,7 @@ class DriveFolder {
     required this.icon,
     required this.color,
     required this.createdAt,
+    this.trashedAt,
     this.parentId,
     this.itemCount = 0,
   });
@@ -17,6 +18,7 @@ class DriveFolder {
       icon: json['icon'] as String,
       color: json['color'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
+      trashedAt: DateTime.tryParse(json['trashed_at'] as String? ?? ''),
       parentId: json['parent_id'] as String?,
       itemCount: json['item_count'] as int? ?? 0,
     );
@@ -28,6 +30,8 @@ class DriveFolder {
   final String icon;
   final String color;
   final DateTime createdAt;
+  // Only for what is in Trash
+  final DateTime? trashedAt;
   // Null in My Drive
   final String? parentId;
   // The folders and files directly inside

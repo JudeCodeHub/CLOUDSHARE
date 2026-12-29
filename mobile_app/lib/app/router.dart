@@ -12,6 +12,7 @@ import '../features/auth/welcome_screen.dart';
 import '../features/drive/drive_screen.dart';
 import '../features/drive/uploads_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/trash/trash_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
 import 'redirect.dart';
@@ -100,7 +101,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(routes: [screen(Routes.shared, 'Shared links')]),
-          StatefulShellBranch(routes: [screen(Routes.trash, 'Trash')]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.trash,
+                builder: (context, state) => const TrashScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
