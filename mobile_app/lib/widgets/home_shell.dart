@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/drive/add_menu.dart';
+import '../features/drive/shared_files.dart';
 import '../features/drive/upload_card.dart';
 
 // The bottom bar around the four tabs, and the add button on Drive
@@ -36,7 +37,7 @@ class HomeShell extends StatelessWidget {
       child: Scaffold(
         body: Stack(
           children: [
-            shell,
+            SharedFilesListener(child: shell),
             Positioned(
               left: 16,
               // Leaves room for the + button
