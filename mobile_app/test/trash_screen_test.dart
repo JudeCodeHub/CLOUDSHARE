@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 class _FakeServer implements HttpClientAdapter {
   bool isEmpty = false;
+  int files = 1;
   final asked = <String>[];
   final sent = <String>[];
 
@@ -45,10 +46,10 @@ class _FakeServer implements HttpClientAdapter {
             },
         ],
         'files': [
-          if (!isEmpty)
+          for (var i = 1; !isEmpty && i <= files; i++)
             {
-              'id': 'a1',
-              'name': 'draft.docx',
+              'id': 'a$i',
+              'name': i == 1 ? 'draft.docx' : 'file $i',
               'mime_type': 'application/msword',
               'size': 10,
               'created_at': date,
@@ -82,6 +83,13 @@ Future<void> _open(WidgetTester tester, _FakeServer server) async {
 }
 
 void main() {
+  testWidgets('builds only the rows on screen', (tester) async {
+    await _open(tester, _FakeServer()..files = 200);
+
+    expect(find.text('201 items'), findsOneWidget);
+    expect(find.byType(ListTile).evaluate().length, lessThan(30));
+  });
+
   testWidgets('lists what was deleted', (tester) async {
     await _open(tester, _FakeServer());
 

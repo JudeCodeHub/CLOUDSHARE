@@ -112,46 +112,53 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final files = _show == _Show.folders ? const <DriveFile>[] : results.files;
     final count = folders.length + files.length;
 
-    return ListView(
+    final header = [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final (show, label) in const [
+              (_Show.all, 'All'),
+              (_Show.folders, 'Folders'),
+              (_Show.files, 'Files'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _show == show,
+                onSelected: (_) => setState(() => _show = show),
+              ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Text(switch (count) {
+          0 => 'Nothing found',
+          1 => '1 result',
+          _ => '$count results',
+        }, style: theme.textTheme.bodySmall),
+      ),
+    ];
+
+    // Only the rows on screen are built, however many were found
+    return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              for (final (show, label) in const [
-                (_Show.all, 'All'),
-                (_Show.folders, 'Folders'),
-                (_Show.files, 'Files'),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  selected: _show == show,
-                  onSelected: (_) => setState(() => _show = show),
-                ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(switch (count) {
-            0 => 'Nothing found',
-            1 => '1 result',
-            _ => '$count results',
-          }, style: theme.textTheme.bodySmall),
-        ),
-        for (final folder in folders) _folder(folder),
-        for (final file in files)
-          FileRow(
-            file: file,
-            detail:
-                '${formatSize(file.size)} · '
-                '${results.folderNames[file.folderId] ?? 'My Drive'}',
-            onTap: () => openPreview(context, file, among: results.files),
-            onMore: () => showFileActions(context, file),
-          ),
-      ],
+      itemCount: header.length + count,
+      itemBuilder: (context, index) {
+        if (index < header.length) return header[index];
+        final at = index - header.length;
+        if (at < folders.length) return _folder(folders[at]);
+        final file = files[at - folders.length];
+        return FileRow(
+          file: file,
+          detail:
+              '${formatSize(file.size)} · '
+              '${results.folderNames[file.folderId] ?? 'My Drive'}',
+          onTap: () => openPreview(context, file, among: results.files),
+          onMore: () => showFileActions(context, file),
+        );
+      },
     );
   }
 
