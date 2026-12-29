@@ -16,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 class _FakeServer implements HttpClientAdapter {
   bool isBroken = false;
   bool isEmpty = false;
+  // How many files there are; above one they are numbered
+  int fileCount = 1;
   final asked = <String>[];
 
   @override
@@ -32,6 +34,7 @@ class _FakeServer implements HttpClientAdapter {
       'color': 'blue',
       'created_at': '2026-12-01T10:00:00.000Z',
     };
+    final offset = int.parse(options.uri.queryParameters['offset'] ?? '0');
     final file = {
       'id': 'a1',
       'name': 'notes.pdf',
@@ -60,7 +63,12 @@ class _FakeServer implements HttpClientAdapter {
             ? {'error': 'Something went wrong'}
             : {
                 'folders': [if (!isEmpty) folder],
-                'files': [if (!isEmpty) file],
+                'files': [
+                  if (!isEmpty && fileCount == 1) file,
+                  if (fileCount > 1)
+                    for (var i = offset; i < fileCount && i < offset + 50; i++)
+                      {...file, 'id': 'a$i', 'name': 'file $i'},
+                ],
               },
       ),
       isBroken ? 500 : 200,
@@ -100,7 +108,10 @@ void main() {
 
     expect(find.text('University'), findsOneWidget);
     expect(find.text('notes.pdf'), findsOneWidget);
-    expect(server.asked, ['/folders?parent_id=null', '/files?folder_id=null']);
+    expect(server.asked, [
+      '/folders?parent_id=null',
+      '/files?folder_id=null&limit=50&offset=0',
+    ]);
   });
 
   testWidgets('says when the drive is empty', (tester) async {
@@ -162,7 +173,7 @@ void main() {
     await openCard();
     expect(titled('University'), findsOneWidget);
     expect(server.asked, contains('/folders?parent_id=f1'));
-    expect(server.asked, contains('/files?folder_id=f1'));
+    expect(server.asked, contains('/files?folder_id=f1&limit=50&offset=0'));
 
     expect(find.widgetWithText(TextButton, 'Study'), findsOneWidget);
 
@@ -199,5 +210,19 @@ void main() {
     await pull();
     expect(find.text('notes.pdf'), findsOneWidget);
     expect(find.text('Something went wrong'), findsOneWidget);
+  });
+
+  testWidgets('loads more files while scrolling', (tester) async {
+    final server = _FakeServer()..fileCount = 120;
+    await _open(tester, server);
+
+    await tester.scrollUntilVisible(find.text('file 119'), 500);
+    await tester.pumpAndSettle();
+
+    expect(find.text('file 119'), findsOneWidget);
+    expect(server.asked.where((url) => url.startsWith('/files')), [
+      for (final offset in [0, 50, 100])
+        '/files?folder_id=null&limit=50&offset=$offset',
+    ]);
   });
 }

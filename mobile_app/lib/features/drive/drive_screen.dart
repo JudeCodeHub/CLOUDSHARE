@@ -45,9 +45,41 @@ class DriveScreen extends ConsumerWidget {
         ),
         data: (contents) => RefreshIndicator(
           onRefresh: () => _refresh(context, ref),
-          child: contents.isEmpty ? _empty() : _list(context, contents),
+          child: contents.isEmpty
+              ? _empty()
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (scroll) {
+                    // Asks for more before the end is reached
+                    if (scroll.metrics.extentAfter < 600 &&
+                        contents.problem == null) {
+                      ref.read(driveProvider(folderId).notifier).loadMore();
+                    }
+                    return false;
+                  },
+                  child: _list(context, ref, contents),
+                ),
         ),
       ),
+    );
+  }
+
+  // Under the last file while there are more to come
+  Widget _more(WidgetRef ref, ApiError? problem) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: problem == null
+          ? const LoadingView()
+          : Column(
+              spacing: 8,
+              children: [
+                Text(problem.message, textAlign: TextAlign.center),
+                TextButton(
+                  onPressed: () =>
+                      ref.read(driveProvider(folderId).notifier).loadMore(),
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
     );
   }
 
@@ -82,7 +114,7 @@ class DriveScreen extends ConsumerWidget {
     );
   }
 
-  Widget _list(BuildContext context, DriveContents contents) {
+  Widget _list(BuildContext context, WidgetRef ref, DriveContents contents) {
     return CustomScrollView(
       // Can be pulled even when everything fits on the screen
       physics: const AlwaysScrollableScrollPhysics(),
@@ -112,9 +144,11 @@ class DriveScreen extends ConsumerWidget {
         if (contents.files.isNotEmpty) ...[
           const _Heading('Files'),
           SliverList.builder(
-            itemCount: contents.files.length,
-            itemBuilder: (context, index) =>
-                FileRow(file: contents.files[index]),
+            // One extra row under the files while there are more
+            itemCount: contents.files.length + (contents.hasMore ? 1 : 0),
+            itemBuilder: (context, index) => index < contents.files.length
+                ? FileRow(file: contents.files[index])
+                : _more(ref, contents.problem),
           ),
         ],
         // Room to scroll the last item above the + button
