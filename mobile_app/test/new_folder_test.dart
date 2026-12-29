@@ -6,6 +6,7 @@ import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
 import 'package:cloudshare/features/drive/icon_search.dart';
+import 'package:cloudshare/features/drive/picked_file.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,13 +72,18 @@ class _FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Future<void> _open(WidgetTester tester, _FakeServer server) async {
+Future<void> _open(
+  WidgetTester tester,
+  _FakeServer server, {
+  List<PickedFile> picked = const [],
+}) async {
   final api = createApiClient(CookieJar())..httpClientAdapter = server;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         apiClientProvider.overrideWithValue(api),
         currentUserProvider.overrideWithBuild((ref, _) => _user),
+        pickFilesProvider.overrideWithValue(() async => picked),
       ],
       child: const CloudShareApp(),
     ),
@@ -116,6 +122,21 @@ void main() {
     }
     await _tap(tester, find.text('Take a photo'));
     expect(find.text('The camera comes soon'), findsOneWidget);
+  });
+
+  testWidgets('picks files from the phone', (tester) async {
+    await _open(
+      tester,
+      _FakeServer(),
+      picked: [
+        (name: 'a.pdf', path: '/a.pdf', size: 1),
+        (name: 'b.pdf', path: '/b.pdf', size: 2),
+      ],
+    );
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Upload files'));
+
+    expect(find.text('Picked 2 files. Uploading comes soon'), findsOneWidget);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {
