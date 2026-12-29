@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/overlays.dart';
+import '../../widgets/user_avatar.dart';
 import '../auth/current_user.dart';
+import '../auth/user.dart';
+import 'theme_choice.dart';
 
-// Only Log out for now; the other rows come later
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -24,11 +28,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider).value;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (user != null) _account(user),
+          const _Heading('Appearance'),
+          _themes(),
+          const _Heading('Account'),
+          _row(LucideIcons.user, 'Profile and password'),
+          _row(LucideIcons.smartphone, 'Devices'),
+          _row(
+            LucideIcons.chartPie,
+            'Storage and plan',
+            value: user == null
+                ? null
+                : '${formatSize(user.storageUsed)} of '
+                      '${formatSize(user.storageLimit)}',
+          ),
+          _row(LucideIcons.userX, 'Delete account', isDanger: true),
+          const SizedBox(height: 16),
           AppButton(
             label: 'Log out',
             kind: AppButtonKind.secondary,
@@ -38,6 +60,122 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // Picture, name, email and plan
+  Widget _account(User user) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          spacing: 14,
+          children: [
+            UserAvatar(user: user, radius: 28),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  Text(
+                    user.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: ShapeDecoration(
+                color: theme.colorScheme.primaryContainer,
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                user.plan.toUpperCase(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _themes() {
+    final chosen = ref.watch(themeChoiceProvider);
+
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final (mode, label) in const [
+          (ThemeMode.light, 'Light'),
+          (ThemeMode.dark, 'Dark'),
+          (ThemeMode.system, 'System'),
+        ])
+          ChoiceChip(
+            label: Text(label),
+            selected: chosen == mode,
+            onSelected: (_) =>
+                ref.read(themeChoiceProvider.notifier).choose(mode),
+          ),
+      ],
+    );
+  }
+
+  // These screens come in the next steps
+  Widget _row(
+    IconData icon,
+    String label, {
+    String? value,
+    bool isDanger = false,
+  }) {
+    final theme = Theme.of(context);
+    final color = isDanger
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurface;
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, size: 21, color: color),
+      title: Text(
+        label,
+        style: theme.textTheme.titleMedium?.copyWith(color: color),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (value != null) Text(value, style: theme.textTheme.bodySmall),
+          const Icon(LucideIcons.chevronRight, size: 18),
+        ],
+      ),
+      onTap: () => showMessage(context, '$label comes soon'),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }

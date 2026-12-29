@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/settings/theme_choice.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -13,8 +14,8 @@ class CloudShareApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'CloudShare',
       theme: lightTheme(),
-      // Follows the phone's setting until Settings offers a choice
       darkTheme: darkTheme(),
+      themeMode: ref.watch(themeChoiceProvider),
       routerConfig: ref.watch(routerProvider),
     );
   }
