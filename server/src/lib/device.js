@@ -1,5 +1,6 @@
 // The order matters: Edge and Opera also call themselves Chrome, and Chrome calls itself Safari
 const BROWSERS = [
+  [/\bCloudShare\//, "CloudShare app"],
   [/\bEdg(e|A|iOS)?\//, "Edge"],
   [/\bOPR\//, "Opera"],
   [/\bSamsungBrowser\//, "Samsung Internet"],
