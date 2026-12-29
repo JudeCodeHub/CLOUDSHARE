@@ -50,6 +50,13 @@ const download = (user, items) =>
     body: new URLSearchParams({ items: JSON.stringify(items) }),
   });
 
+const downloadByAddress = (user, items) => {
+  const query = new URLSearchParams({ items: JSON.stringify(items) });
+  return fetch(`${server.baseUrl}/api/items/zip?${query}`, {
+    headers: { cookie: user.getCookie(), "x-forwarded-for": "10.9.9.9" },
+  });
+};
+
 // Opens the ZIP with another program, which also checks that it isn't damaged
 const readZip = async (response) => {
   assert.equal(response.status, 200);
@@ -105,6 +112,14 @@ test("selected items can be moved, but not into themselves", async () => {
   assert.equal((await move(items, target.id)).status, 200);
   assert.deepEqual(await names(user), [["Target"], []]);
   assert.deepEqual(await names(user, target.id), [["Outer"], ["loose.txt"]]);
+});
+
+test("a ZIP can also be downloaded from an address", async () => {
+  const { user, loose } = await createItems();
+  const items = select([], [loose]);
+  assert.deepEqual(await readZip(await downloadByAddress(user, items)), {
+    "loose.txt": "content of loose.txt",
+  });
 });
 
 test("a ZIP has the selected files in their folders", async () => {

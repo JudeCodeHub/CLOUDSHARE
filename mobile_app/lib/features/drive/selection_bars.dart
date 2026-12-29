@@ -1,8 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../widgets/overlays.dart';
-
 // "2 selected", with a way out and a way to tick everything
 class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
   const SelectionAppBar({
@@ -44,10 +42,12 @@ class SelectionActions extends StatelessWidget {
   const SelectionActions({
     super.key,
     required this.onMove,
+    required this.onDownload,
     required this.onTrash,
   });
 
   final VoidCallback onMove;
+  final VoidCallback onDownload;
   final VoidCallback onTrash;
 
   @override
@@ -55,11 +55,7 @@ class SelectionActions extends StatelessWidget {
     final theme = Theme.of(context);
     final actions = [
       (LucideIcons.folderInput, 'Move', onMove),
-      (
-        LucideIcons.download,
-        'Download',
-        () => showMessage(context, 'ZIP download comes soon'),
-      ),
+      (LucideIcons.download, 'Download', onDownload),
       (LucideIcons.trash2, 'Trash', onTrash),
     ];
 

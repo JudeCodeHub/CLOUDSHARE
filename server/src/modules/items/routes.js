@@ -73,13 +73,20 @@ const parseItems = (text) => {
   }
 };
 
+const sendSelectedZip = async (req, res, text) => {
+  const items = selection.parse(parseItems(text));
+  await sendZip(res, await planZip(req.userId, items));
+};
+
 // A normal form, so that the browser saves the ZIP straight to disk
 itemsRouter.post(
   "/zip",
   zipLimiter,
   express.urlencoded({ extended: false, limit: "200kb" }),
-  async (req, res) => {
-    const items = selection.parse(parseItems(req.body?.items));
-    await sendZip(res, await planZip(req.userId, items));
-  },
+  (req, res) => sendSelectedZip(req, res, req.body?.items),
+);
+
+// The phone app's downloader can only open an address
+itemsRouter.get("/zip", zipLimiter, (req, res) =>
+  sendSelectedZip(req, res, req.query.items),
 );

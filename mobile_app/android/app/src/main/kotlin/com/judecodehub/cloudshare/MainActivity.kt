@@ -79,6 +79,8 @@ class MainActivity : FlutterActivity() {
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
                 )
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            // Only the ZIP needs the login
+            call.argument<String>("cookie")?.let { request.addRequestHeader("Cookie", it) }
             getSystemService(DownloadManager::class.java).enqueue(request)
             result.success(null)
         } catch (error: Exception) {

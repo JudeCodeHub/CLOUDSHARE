@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
+import 'package:cloudshare/features/drive/download.dart';
 import 'package:cloudshare/features/drive/drive_screen.dart';
 import 'package:cloudshare/features/drive/drive_skeleton.dart';
 import 'package:cloudshare/features/drive/file_row.dart';
@@ -231,7 +232,7 @@ void main() {
     await tester.tap(find.byTooltip('More for University'));
     await tester.pumpAndSettle();
     expect(find.text('Move to Trash'), findsOneWidget);
-    expect(find.text('Download'), findsNothing);
+    expect(find.text('Download'), findsOneWidget);
 
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
@@ -401,6 +402,40 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('2 selected'), findsOneWidget);
+  });
+
+  testWidgets('downloads a folder or a selection as a ZIP', (tester) async {
+    final asked = <String>[];
+    final api = createApiClient(CookieJar())..httpClientAdapter = _FakeServer();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => null),
+          startZipProvider.overrideWithValue((files, folders) async {
+            asked.add('$files $folders');
+            return 'CloudShare files.zip';
+          }),
+        ],
+        child: MaterialApp(theme: lightTheme(), home: const DriveScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('More for University'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+    expect(find.text('Downloading CloudShare files.zip'), findsOneWidget);
+
+    await tester.longPress(find.text('notes.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Select all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsNothing);
+    expect(asked, ['{} {f1}', '{a1} {f1}']);
   });
 
   testWidgets('says when there is no connection', (tester) async {

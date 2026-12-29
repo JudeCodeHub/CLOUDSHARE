@@ -63,11 +63,7 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
     context,
     name: folder.name,
     detail: count == 1 ? '1 item' : '$count items',
-    // A folder is downloaded as a ZIP, which comes later
-    actions: [
-      for (final action in _ItemAction.values)
-        if (action != _ItemAction.download) action,
-    ],
+    actions: _ItemAction.values,
   );
   if (action == null || !context.mounted) return;
 
@@ -75,6 +71,8 @@ Future<void> showFolderActions(BuildContext context, DriveFolder folder) async {
     await showFolderDetails(context, folder);
   } else if (action == _ItemAction.rename) {
     await showEditFolderSheet(context, folder);
+  } else if (action == _ItemAction.download) {
+    await downloadZip(context, folderIds: {folder.id});
   } else if (action == _ItemAction.move) {
     await moveItems(
       context,
