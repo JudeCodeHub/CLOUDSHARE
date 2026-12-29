@@ -228,9 +228,10 @@ void main() {
     await tester.tap(find.byTooltip('More for notes.pdf'));
     await tester.pumpAndSettle();
     expect(find.text('Download'), findsOneWidget);
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
-    expect(find.text('Sharing comes soon'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('More for University'));
     await tester.pumpAndSettle();

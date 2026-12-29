@@ -38,6 +38,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "download" -> download(call, result)
                     "open" -> open(call, result)
+                    "send" -> send(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -86,6 +87,15 @@ class MainActivity : FlutterActivity() {
         } catch (error: Exception) {
             result.error("download", error.message, null)
         }
+    }
+
+    // Text such as a shared link, to whichever app the person picks
+    private fun send(call: MethodCall, result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
+        startActivity(Intent.createChooser(intent, null))
+        result.success(null)
     }
 
     private fun open(call: MethodCall, result: MethodChannel.Result) {

@@ -1,13 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
+import '../../core/config.dart';
 import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import '../drive/file_kind.dart';
 import '../drive/folder_look.dart';
 import 'share.dart';
+import 'share_sheet.dart';
 import 'shares.dart';
 
 // Such as "expires in 5 days" or "never expires"
@@ -125,24 +128,63 @@ class ShareCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                PopupMenuButton<void>(
+                  tooltip: 'More for ${share.name}',
+                  icon: const Icon(LucideIcons.ellipsisVertical, size: 19),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      onTap: () => _edit(context),
+                      child: const Text('Edit link'),
+                    ),
+                  ],
+                ),
               ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: ShapeDecoration(
-                color: theme.colorScheme.primaryContainer,
-                shape: const StadiumBorder(),
-              ),
-              child: Text(
-                share.canDownload ? 'Can download' : 'View only',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    share.canDownload ? 'Can download' : 'View only',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
                 ),
-              ),
+                TextButton.icon(
+                  onPressed: () => _copy(context),
+                  icon: const Icon(LucideIcons.copy, size: 16),
+                  label: const Text('Copy link'),
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(
+      ClipboardData(text: AppConfig.shareLink(share.token)),
+    );
+    if (context.mounted) showMessage(context, 'Link copied');
+  }
+
+  Future<void> _edit(BuildContext context) {
+    return showShareSheet(
+      context,
+      resourceId: share.resourceId,
+      name: share.name,
+      isFolder: share.isFolder,
     );
   }
 
