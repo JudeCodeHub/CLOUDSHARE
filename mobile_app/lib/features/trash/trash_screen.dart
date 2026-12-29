@@ -29,9 +29,23 @@ class TrashScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trash = ref.watch(trashProvider);
+    final count =
+        (trash.value?.folders.length ?? 0) + (trash.value?.files.length ?? 0);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Trash')),
+      appBar: AppBar(
+        title: const Text('Trash'),
+        actions: [
+          if (count > 0)
+            TextButton(
+              onPressed: () => emptyTrash(context, count),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('Empty'),
+            ),
+        ],
+      ),
       body: trash.when(
         skipError: trash.hasValue,
         loading: () => const LoadingView(),
@@ -153,6 +167,29 @@ class TrashScreen extends ConsumerWidget {
             onTap: () {
               Navigator.pop(sheet);
               restoreItem(context, fileId: fileId, folderId: folderId);
+            },
+          ),
+        ),
+        Builder(
+          builder: (sheet) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              LucideIcons.trash2,
+              size: 22,
+              color: Theme.of(sheet).colorScheme.error,
+            ),
+            title: Text(
+              'Delete forever',
+              style: TextStyle(color: Theme.of(sheet).colorScheme.error),
+            ),
+            onTap: () {
+              Navigator.pop(sheet);
+              deleteForever(
+                context,
+                name: name,
+                fileId: fileId,
+                folderId: folderId,
+              );
             },
           ),
         ),

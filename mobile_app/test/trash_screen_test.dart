@@ -27,6 +27,9 @@ class _FakeServer implements HttpClientAdapter {
       final data = options.data == null ? '' : ' ${jsonEncode(options.data)}';
       sent.add('${options.method} ${options.path}$data');
     }
+    if (options.path == '/auth/me') {
+      return ResponseBody.fromString('', 401);
+    }
     const date = '2026-01-02T10:00:00.000Z';
     return ResponseBody.fromString(
       jsonEncode({
@@ -102,6 +105,39 @@ void main() {
     expect(server.sent, [
       'POST /items/restore {"folder_ids":[],"file_ids":["a1"]}',
       'POST /items/restore {"folder_ids":["f1"],"file_ids":[]}',
+    ]);
+  });
+
+  testWidgets('asks before deleting forever or emptying', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    await tester.tap(find.text('draft.docx'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete forever'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(server.sent, isEmpty);
+
+    await tester.tap(find.text('draft.docx'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete forever'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Empty'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("2 items will be deleted forever. You can't undo this."),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(server.sent, [
+      'POST /items/delete {"folder_ids":[],"file_ids":["a1"]}',
+      'DELETE /trash/empty',
     ]);
   });
 
