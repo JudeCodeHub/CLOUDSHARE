@@ -8,6 +8,7 @@ import '../../core/api_error.dart';
 import '../../core/cookie_store.dart';
 import '../../core/first_visit.dart';
 import '../../core/session.dart';
+import '../drive/thumbnails.dart';
 import 'user.dart';
 
 // Null when nobody is logged in
@@ -42,6 +43,11 @@ class CurrentUser extends AsyncNotifier<User?> {
       // The server couldn't be told; forgetting the cookie still logs out here
     }
     await cookieJar.deleteAll();
+    try {
+      await ref.read(clearThumbnailsProvider)();
+    } on Object catch (error) {
+      debugPrint('Could not clear the thumbnails: $error');
+    }
     // So the next Google login asks which account again
     try {
       await GoogleSignIn.instance.signOut();

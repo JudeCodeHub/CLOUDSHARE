@@ -6,6 +6,7 @@ import 'package:cloudshare/app/app.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/core/cookie_store.dart';
 import 'package:cloudshare/features/auth/google_id_token.dart';
+import 'package:cloudshare/features/drive/thumbnails.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -193,13 +194,18 @@ void main() {
     });
   }
 
+  var cleared = 0;
+
   Future<ProviderContainer> openLoggedIn(
     WidgetTester tester,
     _FakeServer server,
   ) async {
     server.isLoggedIn = true;
     final container = ProviderContainer(
-      overrides: [cookieJarProvider.overrideWithValue(CookieJar())],
+      overrides: [
+        cookieJarProvider.overrideWithValue(CookieJar()),
+        clearThumbnailsProvider.overrideWithValue(() async => cleared++),
+      ],
     );
     addTearDown(container.dispose);
     container.read(apiClientProvider).httpClientAdapter = server;
@@ -220,10 +226,12 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
 
+      final before = cleared;
       server.isAway = isAway;
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
 
+      expect(cleared, before + 1);
       // Not Welcome, because this phone has logged in before
       expect(find.text('Welcome back'), findsOneWidget);
     });
