@@ -94,20 +94,26 @@ class TrashScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final count = trash.folders.length + trash.files.length;
 
-    return ListView(
+    // Only the rows on screen are built, however much is in the trash
+    return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Text(
-            count == 1 ? '1 item' : '$count items',
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-        for (final folder in trash.folders) _folder(context, folder),
-        for (final file in trash.files) _file(context, file),
-      ],
+      itemCount: count + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Text(
+              count == 1 ? '1 item' : '$count items',
+              style: theme.textTheme.bodySmall,
+            ),
+          );
+        }
+        final at = index - 1;
+        return at < trash.folders.length
+            ? _folder(context, trash.folders[at])
+            : _file(context, trash.files[at - trash.folders.length]);
+      },
     );
   }
 

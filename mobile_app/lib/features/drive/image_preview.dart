@@ -12,12 +12,20 @@ typedef PreviewImage = ImageProvider Function(DriveFile file, String url);
 
 // The full picture, kept on the phone after the first time
 final previewImageProvider = Provider<PreviewImage>((ref) {
-  return (file, url) => CachedNetworkImageProvider(
-    url,
-    // The address changes on every load, but the picture stays the same
-    cacheKey: 'preview-${file.id}',
+  return (file, url) => ResizeImage(
+    CachedNetworkImageProvider(
+      url,
+      // The address changes on every load, but the picture stays the same
+      cacheKey: 'preview-${file.id}',
+    ),
+    // Full-size camera photos take 50 MB of memory each; this is still sharp
+    width: _maxSide,
+    height: _maxSide,
+    policy: ResizeImagePolicy.fit,
   );
 });
+
+const _maxSide = 2560;
 
 // A picture that can be pinched or double tapped to zoom
 class ImagePreview extends ConsumerStatefulWidget {
