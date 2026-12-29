@@ -10,16 +10,14 @@ import 'uploads.dart';
 
 enum _AddChoice {
   files('Upload files', LucideIcons.upload),
-  media('Photos and videos', LucideIcons.image, 'Uploading photos comes soon'),
-  camera('Take a photo', LucideIcons.camera, 'The camera comes soon'),
+  media('Photos and videos', LucideIcons.image),
+  camera('Take a photo', LucideIcons.camera),
   folder('New folder', LucideIcons.folderPlus);
 
-  const _AddChoice(this.label, this.icon, [this.comingSoon]);
+  const _AddChoice(this.label, this.icon);
 
   final String label;
   final IconData icon;
-  // What to say while the choice doesn't work yet
-  final String? comingSoon;
 }
 
 // What the + button can add to My Drive, or to the folder parentId
@@ -52,7 +50,7 @@ Future<void> showAddMenu(BuildContext context, {String? parentId}) async {
     case _AddChoice.folder:
       await showNewFolderSheet(context, parentId: parentId);
     case _AddChoice.camera:
-      showMessage(context, choice.comingSoon!);
+      await _upload(context, takePhotoProvider, parentId);
   }
 }
 

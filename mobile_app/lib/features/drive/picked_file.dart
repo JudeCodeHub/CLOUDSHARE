@@ -33,3 +33,27 @@ final pickMediaProvider = Provider<Future<List<PickedFile>> Function()>((ref) {
     ];
   };
 });
+
+// Opens the camera for one photo
+final takePhotoProvider = Provider<Future<List<PickedFile>> Function()>((ref) {
+  return () async {
+    final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (photo == null) return [];
+    return [
+      (
+        name: photoName(photo.name, DateTime.now()),
+        path: photo.path,
+        size: await photo.length(),
+      ),
+    ];
+  };
+});
+
+// The camera's own names are random letters, so a photo is named by its time
+String photoName(String original, DateTime time) {
+  String two(int number) => '$number'.padLeft(2, '0');
+  final dot = original.lastIndexOf('.');
+  final extension = dot == -1 ? '.jpg' : original.substring(dot);
+  return 'Photo ${time.year}-${two(time.month)}-${two(time.day)} '
+      '${two(time.hour)}-${two(time.minute)}-${two(time.second)}$extension';
+}

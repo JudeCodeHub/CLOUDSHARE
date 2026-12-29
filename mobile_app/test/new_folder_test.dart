@@ -106,6 +106,9 @@ Future<void> _open(
         apiClientProvider.overrideWithValue(api),
         currentUserProvider.overrideWithBuild((ref, _) => _user),
         pickFilesProvider.overrideWithValue(() async => picked),
+        takePhotoProvider.overrideWithValue(
+          () async => [(name: 'Photo 1.jpg', path: '/p.jpg', size: 4)],
+        ),
         uploadFileProvider.overrideWithValue((
           file, {
           folderId,
@@ -149,8 +152,16 @@ void main() {
     expect(searchIcons('zzzz'), isEmpty);
   });
 
+  test('names a camera photo by its time', () {
+    expect(
+      photoName('a1b2.png', DateTime(2026, 3, 5, 9, 7, 4)),
+      'Photo 2026-03-05 09-07-04.png',
+    );
+  });
+
   testWidgets('the + button offers what can be added', (tester) async {
-    await _open(tester, _FakeServer());
+    final uploaded = <String>[];
+    await _open(tester, _FakeServer(), uploaded: uploaded);
     await _tap(tester, find.byType(FloatingActionButton));
 
     expect(find.text('Add to My Drive'), findsOneWidget);
@@ -158,7 +169,7 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
     await _tap(tester, find.text('Take a photo'));
-    expect(find.text('The camera comes soon'), findsOneWidget);
+    expect(uploaded, ['Photo 1.jpg in null']);
   });
 
   testWidgets('uploads the picked files to the open folder', (tester) async {
