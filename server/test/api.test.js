@@ -147,6 +147,18 @@ test("folders: the list says how many items are inside", async () => {
   assert.equal(await count(), 0);
 });
 
+test("files: the list can be asked for in pages", async () => {
+  const user = await server.createUser();
+  await user.upload(["a.txt", "b.txt", "c.txt"].map((name) => [name, "x"]));
+  const page = (query) => user.names(`/api/files?${query}`, "files");
+
+  assert.deepEqual(await page("limit=2"), ["a.txt", "b.txt"]);
+  assert.deepEqual(await page("limit=2&offset=2"), ["c.txt"]);
+  assert.equal((await page("")).length, 3);
+  assert.equal((await user.get("/api/files?limit=0")).status, 400);
+  assert.equal((await user.get("/api/files?offset=-1")).status, 400);
+});
+
 test("folders: create, open, rename, move and search", async () => {
   const user = await server.createUser();
   const a = await user.createFolder("Alpha");
