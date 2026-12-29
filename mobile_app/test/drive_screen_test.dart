@@ -5,10 +5,12 @@ import 'package:cloudshare/app/theme.dart';
 import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/drive/drive_screen.dart';
+import 'package:cloudshare/features/drive/folder_card.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeServer implements HttpClientAdapter {
@@ -96,5 +98,57 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('notes.pdf'), findsOneWidget);
+  });
+
+  testWidgets('opens a folder, then one inside it, and goes back', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    final api = createApiClient(CookieJar())..httpClientAdapter = server;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const DriveScreen(),
+          routes: [
+            GoRoute(
+              path: 'folder/:id',
+              builder: (context, state) => DriveScreen(
+                folderId: state.pathParameters['id'],
+                title: state.extra as String?,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => null),
+        ],
+        child: MaterialApp.router(theme: lightTheme(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> openCard() async {
+      await tester.tap(find.byType(FolderCard));
+      await tester.pumpAndSettle();
+    }
+
+    await openCard();
+    expect(find.widgetWithText(AppBar, 'University'), findsOneWidget);
+    expect(server.asked, contains('/folders?parent_id=f1'));
+    expect(server.asked, contains('/files?folder_id=f1'));
+
+    await openCard();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('My Drive'), findsOneWidget);
   });
 }

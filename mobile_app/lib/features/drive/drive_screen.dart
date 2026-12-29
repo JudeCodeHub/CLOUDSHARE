@@ -9,26 +9,34 @@ import 'drive_contents.dart';
 import 'file_row.dart';
 import 'folder_card.dart';
 
-// My Drive: folder cards, then files
+// My Drive or one folder: folder cards, then files
 class DriveScreen extends ConsumerWidget {
-  const DriveScreen({super.key});
+  const DriveScreen({super.key, this.folderId, this.title});
+
+  // Null in My Drive
+  final String? folderId;
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final drive = ref.watch(driveProvider(null));
+    final drive = ref.watch(driveProvider(folderId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Drive')),
+      appBar: AppBar(
+        title: Text(folderId == null ? 'My Drive' : title ?? 'Folder'),
+      ),
       body: drive.when(
         loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           message: '$error',
-          onRetry: () => ref.invalidate(driveProvider(null)),
+          onRetry: () => ref.invalidate(driveProvider(folderId)),
         ),
         data: (contents) => contents.isEmpty
-            ? const EmptyView(
+            ? EmptyView(
                 icon: LucideIcons.cloudUpload,
-                title: 'Your drive is empty',
+                title: folderId == null
+                    ? 'Your drive is empty'
+                    : 'This folder is empty',
                 message: 'Tap + to add your first file or folder.',
               )
             : _list(context, contents),
@@ -53,7 +61,10 @@ class DriveScreen extends ConsumerWidget {
               itemCount: contents.folders.length,
               itemBuilder: (context, index) => FolderCard(
                 folder: contents.folders[index],
-                onTap: () => context.push(Routes.folder),
+                onTap: () {
+                  final folder = contents.folders[index];
+                  context.push(Routes.folder(folder.id), extra: folder.name);
+                },
               ),
             ),
           ),

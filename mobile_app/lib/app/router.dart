@@ -23,7 +23,7 @@ abstract final class Routes {
   static const register = '/register';
   static const forgotPassword = '/forgot-password';
   static const drive = '/';
-  static const folder = '/folder';
+  static String folder(String id) => '/folder/$id';
   static const shared = '/shared';
   static const trash = '/trash';
   static const settings = '/settings';
@@ -80,7 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.drive,
                 builder: (context, state) => const DriveScreen(),
-                routes: [screen('folder', 'A folder')],
+                routes: [
+                  GoRoute(
+                    path: 'folder/:id',
+                    builder: (context, state) => DriveScreen(
+                      folderId: state.pathParameters['id'],
+                      // Passed along by the card that was tapped
+                      title: state.extra as String?,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

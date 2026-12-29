@@ -56,13 +56,14 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
     await tap(tab('Trash'));
-    expect(find.text('A folder'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'University'), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
 
     await tap(tab('Drive'));
-    expect(find.text('A folder'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'University'), findsOneWidget);
 
     await tap(tab('Drive'));
     expect(find.text('My Drive'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'University'), findsNothing);
   });
 }
