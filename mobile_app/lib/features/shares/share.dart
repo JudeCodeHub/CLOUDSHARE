@@ -14,6 +14,7 @@ class Share {
     this.maxDownloads,
     this.hasPassword = false,
     this.views = 0,
+    this.downloads = 0,
   });
 
   factory Share.fromJson(Map<String, dynamic> json) {
@@ -32,6 +33,7 @@ class Share {
       maxDownloads: json['max_downloads'] as int?,
       hasPassword: json['has_password'] as bool? ?? false,
       views: json['access_count'] as int? ?? 0,
+      downloads: json['download_count'] as int? ?? 0,
     );
   }
 
@@ -53,6 +55,7 @@ class Share {
   final int? maxDownloads;
   final bool hasPassword;
   final int views;
+  final int downloads;
 
   bool get canDownload => permission == 'download';
 }

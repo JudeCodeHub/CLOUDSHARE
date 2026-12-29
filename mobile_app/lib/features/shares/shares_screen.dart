@@ -26,6 +26,12 @@ String expiryText(DateTime? expiresAt, {DateTime? now}) {
   return days == 1 ? 'expires in 1 day' : 'expires in $days days';
 }
 
+// Such as "3 downloads", or "3 of 10 downloads" when there is a limit
+String downloadsText(int downloads, int? limit) {
+  if (limit != null) return '$downloads of $limit downloads';
+  return downloads == 1 ? '1 download' : '$downloads downloads';
+}
+
 // Every link this person has made
 class SharesScreen extends ConsumerWidget {
   const SharesScreen({super.key});
@@ -100,6 +106,7 @@ class ShareCard extends StatelessWidget {
     final views = share.views == 1 ? '1 view' : '${share.views} views';
     final detail = [
       views,
+      if (share.canDownload) downloadsText(share.downloads, share.maxDownloads),
       expiryText(share.expiresAt),
       if (share.hasPassword) 'password',
     ].join(' · ');
