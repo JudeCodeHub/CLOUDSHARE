@@ -29,6 +29,7 @@ const _user = User(
 
 class _FakeServer implements HttpClientAdapter {
   final saved = <Object?>[];
+  final passwords = <Object?>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -37,6 +38,7 @@ class _FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     if (options.method == 'PATCH') saved.add(options.data);
+    if (options.method == 'POST') passwords.add(options.data);
     return ResponseBody.fromString(
       jsonEncode({
         'user': {
@@ -109,13 +111,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField), ' ');
+    await tester.enterText(find.byType(TextFormField).first, ' ');
     await tester.tap(find.text('Save name'));
     await tester.pump();
     expect(find.text('Name is required'), findsOneWidget);
     expect(server.saved, isEmpty);
 
-    await tester.enterText(find.byType(TextFormField), 'Sam Silva');
+    await tester.enterText(find.byType(TextFormField).first, 'Sam Silva');
     await tester.tap(find.text('Save name'));
     await tester.pumpAndSettle();
     expect(server.saved, [
@@ -151,6 +153,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(uploaded, ['/me.jpg']);
     expect(find.text('Picture saved'), findsOneWidget);
+  });
+
+  testWidgets('changes the password', (tester) async {
+    final server = _FakeServer();
+    final api = createApiClient(CookieJar())..httpClientAdapter = server;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => _user),
+        ],
+        child: MaterialApp(theme: lightTheme(), home: const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = find.text('Change password');
+    await tester.dragUntilVisible(
+      button,
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
+    // The name, then the current and the new password
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(1), 'old-secret');
+    await tester.enterText(fields.at(2), 'short');
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(server.passwords, isEmpty);
+    expect(find.text('Password must be at least 8 characters'), findsOneWidget);
+
+    await tester.enterText(fields.at(2), 'new-secret');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(server.passwords, [
+      {'current_password': 'old-secret', 'new_password': 'new-secret'},
+    ]);
+    expect(find.textContaining('Password changed'), findsOneWidget);
   });
 
   test('remembers the chosen theme', () async {
