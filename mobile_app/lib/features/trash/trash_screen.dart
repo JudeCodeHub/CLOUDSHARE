@@ -11,6 +11,7 @@ import '../drive/drive_folder.dart';
 import '../drive/file_kind.dart';
 import '../drive/folder_look.dart';
 import '../drive/thumbnails.dart';
+import 'trash_actions.dart';
 import 'trash_contents.dart';
 
 // "Deleted today", or "Deleted 12 Dec"
@@ -101,6 +102,7 @@ class TrashScreen extends ConsumerWidget {
     return _row(
       context,
       name: folder.name,
+      folderId: folder.id,
       detail: 'Folder · ${_deleted(folder.trashedAt).toLowerCase()}',
       leading: Container(
         width: 40,
@@ -118,6 +120,7 @@ class TrashScreen extends ConsumerWidget {
     return _row(
       context,
       name: file.name,
+      fileId: file.id,
       detail: '${formatSize(file.size)} · ${_deleted(file.trashedAt)}',
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(10),
@@ -132,11 +135,38 @@ class TrashScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _actions(
+    BuildContext context, {
+    required String name,
+    String? fileId,
+    String? folderId,
+  }) {
+    return showAppSheet<void>(
+      context,
+      title: name,
+      children: [
+        Builder(
+          builder: (sheet) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.rotateCcw, size: 22),
+            title: const Text('Restore'),
+            onTap: () {
+              Navigator.pop(sheet);
+              restoreItem(context, fileId: fileId, folderId: folderId);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _row(
     BuildContext context, {
     required String name,
     required String detail,
     required Widget leading,
+    String? fileId,
+    String? folderId,
   }) {
     final theme = Theme.of(context);
 
@@ -149,6 +179,15 @@ class TrashScreen extends ConsumerWidget {
         style: theme.textTheme.titleMedium,
       ),
       subtitle: Text(detail, style: theme.textTheme.bodySmall),
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      trailing: IconButton(
+        tooltip: 'Restore $name',
+        icon: const Icon(LucideIcons.rotateCcw, size: 19),
+        onPressed: () =>
+            restoreItem(context, fileId: fileId, folderId: folderId),
+      ),
+      onTap: () =>
+          _actions(context, name: name, fileId: fileId, folderId: folderId),
     );
   }
 }

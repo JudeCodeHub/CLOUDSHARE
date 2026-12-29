@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 class _FakeServer implements HttpClientAdapter {
   bool isEmpty = false;
   final asked = <String>[];
+  final sent = <String>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -22,6 +23,10 @@ class _FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     asked.add('${options.method} ${options.path}');
+    if (options.method != 'GET') {
+      final data = options.data == null ? '' : ' ${jsonEncode(options.data)}';
+      sent.add('${options.method} ${options.path}$data');
+    }
     const date = '2026-01-02T10:00:00.000Z';
     return ResponseBody.fromString(
       jsonEncode({
@@ -80,6 +85,24 @@ void main() {
     expect(find.text('2 items'), findsOneWidget);
     expect(find.text('Old photos'), findsOneWidget);
     expect(find.text('10 B · Deleted 2 Jan'), findsOneWidget);
+  });
+
+  testWidgets('restores from the icon and from the menu', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    await tester.tap(find.byTooltip('Restore draft.docx'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restored'), findsOneWidget);
+
+    await tester.tap(find.text('Old photos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(server.sent, [
+      'POST /items/restore {"folder_ids":[],"file_ids":["a1"]}',
+      'POST /items/restore {"folder_ids":["f1"],"file_ids":[]}',
+    ]);
   });
 
   testWidgets('says when Trash is empty', (tester) async {
