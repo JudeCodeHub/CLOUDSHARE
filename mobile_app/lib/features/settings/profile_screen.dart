@@ -8,11 +8,11 @@ import '../../core/api_error.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/overlays.dart';
-import '../../widgets/user_avatar.dart';
 import '../auth/current_user.dart';
 import '../auth/validators.dart';
+import 'avatar_editor.dart';
 
-// The picture and password come in the next steps
+// The password comes in the next step
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -53,14 +53,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(currentUserProvider).value;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Center(child: UserAvatar(user: user, radius: 48)),
+          const Center(child: AvatarEditor()),
           const SizedBox(height: 20),
           Form(
             key: _form,

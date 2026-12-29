@@ -7,6 +7,7 @@ import 'package:cloudshare/core/api_client.dart';
 import 'package:cloudshare/features/auth/current_user.dart';
 import 'package:cloudshare/features/auth/user.dart';
 import 'package:cloudshare/features/drive/drive_contents.dart';
+import 'package:cloudshare/features/settings/avatar.dart';
 import 'package:cloudshare/features/settings/profile_screen.dart';
 import 'package:cloudshare/features/settings/theme_choice.dart';
 import 'package:cookie_jar/cookie_jar.dart';
@@ -46,6 +47,7 @@ class _FakeServer implements HttpClientAdapter {
           'storage_used': _user.storageUsed,
           'storage_limit': _user.storageLimit,
           'has_password': true,
+          'avatar_url': null,
         },
       }),
       200,
@@ -121,6 +123,34 @@ void main() {
     ]);
     expect(find.text('Name saved'), findsOneWidget);
     expect(find.text('SS'), findsOneWidget);
+  });
+
+  testWidgets('changes the picture, from the gallery', (tester) async {
+    final uploaded = <String>[];
+    final api = createApiClient(CookieJar())..httpClientAdapter = _FakeServer();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          currentUserProvider.overrideWithBuild((ref, _) => _user),
+          pickAvatarProvider.overrideWithValue((source) async => '/me.jpg'),
+          uploadAvatarProvider.overrideWithValue(
+            (path) async => uploaded.add(path),
+          ),
+        ],
+        child: MaterialApp(theme: lightTheme(), home: const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Change picture'));
+    await tester.pumpAndSettle();
+    // There is no picture to remove yet
+    expect(find.text('Remove picture'), findsNothing);
+    await tester.tap(find.text('Choose a photo'));
+    await tester.pumpAndSettle();
+    expect(uploaded, ['/me.jpg']);
+    expect(find.text('Picture saved'), findsOneWidget);
   });
 
   test('remembers the chosen theme', () async {
