@@ -9,6 +9,7 @@ import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
 import 'drive_contents.dart';
+import 'drive_skeleton.dart';
 import 'file_row.dart';
 import 'file_tile.dart';
 import 'folder_card.dart';
@@ -38,7 +39,7 @@ class DriveScreen extends ConsumerWidget {
       body: drive.when(
         // A failed refresh keeps showing what was already there
         skipError: drive.hasValue,
-        loading: () => const LoadingView(),
+        loading: () => const DriveSkeleton(),
         error: (error, _) => ErrorView(
           message: '$error',
           onRetry: () {
