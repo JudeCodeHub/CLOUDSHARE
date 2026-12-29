@@ -8,7 +8,9 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/overlays.dart';
 import 'drive_contents.dart';
+import 'drive_folder.dart';
 import 'folder_look.dart';
+import 'folder_path.dart';
 import 'item_name.dart';
 import 'look_picker.dart';
 
@@ -17,24 +19,35 @@ Future<void> showNewFolderSheet(BuildContext context, {String? parentId}) {
   return showAppSheet<void>(
     context,
     title: 'New folder',
-    children: [_NewFolderForm(parentId: parentId)],
+    children: [_FolderForm(parentId: parentId)],
   );
 }
 
-class _NewFolderForm extends ConsumerStatefulWidget {
-  const _NewFolderForm({this.parentId});
-
-  final String? parentId;
-
-  @override
-  ConsumerState<_NewFolderForm> createState() => _NewFolderFormState();
+// The same form, filled in, to change a folder's name, colour or icon
+Future<void> showEditFolderSheet(BuildContext context, DriveFolder folder) {
+  return showAppSheet<void>(
+    context,
+    title: 'Edit folder',
+    children: [_FolderForm(folder: folder)],
+  );
 }
 
-class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
+class _FolderForm extends ConsumerStatefulWidget {
+  const _FolderForm({this.parentId, this.folder});
+
+  final String? parentId;
+  // Null while making a new one
+  final DriveFolder? folder;
+
+  @override
+  ConsumerState<_FolderForm> createState() => _FolderFormState();
+}
+
+class _FolderFormState extends ConsumerState<_FolderForm> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  String _color = 'green';
-  String _icon = 'Folder';
+  late final _name = TextEditingController(text: widget.folder?.name);
+  late String _color = widget.folder?.color ?? 'green';
+  late String _icon = widget.folder?.icon ?? 'Folder';
   String? _problem;
   bool _isSaving = false;
 
@@ -44,7 +57,7 @@ class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
     super.dispose();
   }
 
-  Future<void> _create() async {
+  Future<void> _save() async {
     if (_isSaving || !_form.currentState!.validate()) return;
     setState(() {
       _isSaving = true;
@@ -52,20 +65,20 @@ class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
     });
     // Still works if the sheet is closed before the server answers
     final container = ProviderScope.containerOf(context);
+    final api = ref.read(apiClientProvider);
+    final look = {'name': _name.text.trim(), 'icon': _icon, 'color': _color};
     try {
-      await ref
-          .read(apiClientProvider)
-          .post<void>(
-            '/folders',
-            data: {
-              'name': _name.text.trim(),
-              'parent_id': widget.parentId,
-              'icon': _icon,
-              'color': _color,
-            },
-          );
-      // Every open screen, as the folder above now has one more item
+      if (widget.folder case final folder?) {
+        await api.patch<void>('/folders/${folder.id}/rename', data: look);
+      } else {
+        await api.post<void>(
+          '/folders',
+          data: {...look, 'parent_id': widget.parentId},
+        );
+      }
+      // Every open screen, including titles that show the folder's name
       container.invalidate(driveProvider);
+      container.invalidate(folderPathProvider);
       if (mounted) Navigator.pop(context);
     } on DioException catch (error) {
       if (!mounted) return;
@@ -93,7 +106,7 @@ class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
             controller: _name,
             validator: checkItemName,
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _create(),
+            onSubmitted: (_) => _save(),
           ),
           ColorRow(
             chosen: _color,
@@ -111,9 +124,9 @@ class _NewFolderFormState extends ConsumerState<_NewFolderForm> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           AppButton(
-            label: 'Create folder',
+            label: widget.folder == null ? 'Create folder' : 'Save',
             isLoading: _isSaving,
-            onPressed: _create,
+            onPressed: _save,
           ),
         ],
       ),
