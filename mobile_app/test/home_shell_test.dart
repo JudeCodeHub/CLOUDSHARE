@@ -42,7 +42,7 @@ void main() {
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithBuild((ref, _) => _user),
-          driveProvider.overrideWith((ref, _) => _drive),
+          driveProvider.overrideWithBuild((ref, _) => _drive),
           folderPathProvider.overrideWith(
             (ref, _) => (name: 'University', parents: <PathPart>[]),
           ),
