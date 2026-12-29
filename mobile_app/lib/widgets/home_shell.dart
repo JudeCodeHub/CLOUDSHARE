@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/drive/add_menu.dart';
+import '../features/drive/upload_card.dart';
 
 // The bottom bar around the four tabs, and the add button on Drive
 class HomeShell extends StatelessWidget {
@@ -33,7 +34,18 @@ class HomeShell extends StatelessWidget {
         if (!didPop) shell.goBranch(0);
       },
       child: Scaffold(
-        body: shell,
+        body: Stack(
+          children: [
+            shell,
+            Positioned(
+              left: 16,
+              // Leaves room for the + button
+              right: isDrive ? 88 : 16,
+              bottom: 16,
+              child: const UploadCard(),
+            ),
+          ],
+        ),
         floatingActionButton: isDrive
             ? FloatingActionButton(
                 tooltip: 'Add',

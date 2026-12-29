@@ -7,7 +7,13 @@ import '../../core/api_error.dart';
 import 'picked_file.dart';
 
 // Sends one file to the server, into My Drive or the folder folderId
-Future<void> uploadFile(Dio api, PickedFile file, {String? folderId}) async {
+Future<void> uploadFile(
+  Dio api,
+  PickedFile file, {
+  String? folderId,
+  // Called with how much has been sent, from 0 to 1
+  void Function(double fraction)? onProgress,
+}) async {
   try {
     final form = FormData.fromMap({
       'folder_id': ?folderId,
@@ -23,6 +29,9 @@ Future<void> uploadFile(Dio api, PickedFile file, {String? folderId}) async {
     await api.post<void>(
       '/files/upload',
       data: form,
+      onSendProgress: (sent, total) {
+        if (total > 0) onProgress?.call(sent / total);
+      },
       options: Options(
         // A big file can take longer than the usual limits
         sendTimeout: Duration.zero,
@@ -34,8 +43,14 @@ Future<void> uploadFile(Dio api, PickedFile file, {String? folderId}) async {
   }
 }
 
-final uploadFileProvider =
-    Provider<Future<void> Function(PickedFile, {String? folderId})>((ref) {
-      final api = ref.watch(apiClientProvider);
-      return (file, {folderId}) => uploadFile(api, file, folderId: folderId);
-    });
+typedef Upload = Future<void> Function(
+  PickedFile file, {
+  String? folderId,
+  void Function(double fraction)? onProgress,
+});
+
+final uploadFileProvider = Provider<Upload>((ref) {
+  final api = ref.watch(apiClientProvider);
+  return (file, {folderId, onProgress}) =>
+      uploadFile(api, file, folderId: folderId, onProgress: onProgress);
+});

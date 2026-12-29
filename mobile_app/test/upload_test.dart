@@ -35,11 +35,15 @@ void main() {
     final server = _FakeServer();
     final api = createApiClient(CookieJar())..httpClientAdapter = server;
 
-    await uploadFile(api, (
-      name: 'notes.pdf',
-      path: file.path,
-      size: 5,
-    ), folderId: 'f1');
+    final progress = <double>[];
+    await uploadFile(
+      api,
+      (name: 'notes.pdf', path: file.path, size: 5),
+      folderId: 'f1',
+      onProgress: progress.add,
+    );
+
+    expect(progress.last, 1);
 
     expect(server.path, '/files/upload');
     expect(server.body, contains('name="folder_id"'));

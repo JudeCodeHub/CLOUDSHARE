@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api_error.dart';
 import '../../widgets/overlays.dart';
-import 'drive_contents.dart';
 import 'new_folder.dart';
 import 'picked_file.dart';
-import 'upload.dart';
+import 'uploads.dart';
 
 enum _AddChoice {
   files('Upload files', LucideIcons.upload),
@@ -74,20 +72,8 @@ Future<void> _upload(
   }
   if (files.isEmpty) return;
 
-  final upload = container.read(uploadFileProvider);
-  var message = files.length == 1
-      ? 'Uploaded ${files.single.name}'
-      : 'Uploaded ${files.length} files';
-  for (final file in files) {
-    if (context.mounted) showMessage(context, 'Uploading ${file.name}…');
-    try {
-      await upload(file, folderId: folderId);
-    } on ApiError catch (error) {
-      message = "Couldn't upload ${file.name}: ${error.message}";
-      break;
-    }
-  }
-  // Every open screen, as folder counts change too
-  container.invalidate(driveProvider);
+  final message = await container
+      .read(uploadsProvider.notifier)
+      .send(files, folderId: folderId);
   if (context.mounted) showMessage(context, message);
 }
