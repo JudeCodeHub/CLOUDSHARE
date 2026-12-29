@@ -10,6 +10,7 @@ import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/drive/drive_screen.dart';
+import '../features/drive/uploads_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../widgets/coming_soon_screen.dart';
 import '../widgets/home_shell.dart';
@@ -27,6 +28,7 @@ abstract final class Routes {
   static const shared = '/shared';
   static const trash = '/trash';
   static const settings = '/settings';
+  static const uploads = '/uploads';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -70,6 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.forgotPassword,
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: Routes.uploads,
+        builder: (context, state) => const UploadsScreen(),
       ),
       // The four tabs; each one remembers where you were
       StatefulShellRoute.indexedStack(

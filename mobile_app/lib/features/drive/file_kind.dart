@@ -35,3 +35,24 @@ enum FileKind {
     return other;
   }
 }
+
+// The square that shows a file's kind when there is no picture
+class KindTile extends StatelessWidget {
+  const KindTile(this.kind, {super.key});
+
+  final FileKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: kind.color.withValues(alpha: 0.12),
+        border: Border.all(color: kind.color.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(kind.icon, size: 20, color: kind.color),
+    );
+  }
+}

@@ -14,6 +14,7 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _user = User(
@@ -162,34 +163,38 @@ void main() {
     expect(find.text('Uploaded 2 files'), findsOneWidget);
   });
 
-  testWidgets('shows how far the upload is', (tester) async {
+  testWidgets('queues more files while uploading', (tester) async {
     final gate = Completer<void>();
+    final uploaded = <String>[];
     await _open(
       tester,
       _FakeServer(),
       uploadGate: gate,
-      picked: [
-        (name: 'a.pdf', path: '/a.pdf', size: 10),
-        (name: 'b.pdf', path: '/b.pdf', size: 10),
-      ],
+      uploaded: uploaded,
+      picked: [(name: 'a.pdf', path: '/a.pdf', size: 10)],
     );
     await _tap(tester, find.byType(FloatingActionButton));
     await _tap(tester, find.text('Upload files'));
+    expect(find.text('Uploading a.pdf'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
 
-    expect(find.text('Uploading 1 of 2'), findsOneWidget);
-    expect(find.text('25%'), findsOneWidget);
-
-    // Only one batch at a time
     await _tap(tester, find.byType(FloatingActionButton));
-    await _tap(tester, find.text('Upload files'));
-    expect(find.text('Wait for the current upload to finish'), findsOneWidget);
+    await _tap(tester, find.text('Photos and videos'));
+    expect(find.text('Uploading 1 of 2'), findsOneWidget);
+
+    await _tap(tester, find.text('Uploading 1 of 2'));
+    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('5 B of 10 B'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Uploading 1 of 2'), findsNothing);
+    expect(uploaded, ['a.pdf in null', 'beach.jpg in null']);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.circleCheck), findsNWidgets(2));
   });
 
-  testWidgets('says why a photo could not be uploaded', (tester) async {
+  testWidgets('keeps a failed upload on the card until seen', (tester) async {
     await _open(
       tester,
       _FakeServer(),
@@ -198,10 +203,12 @@ void main() {
     await _tap(tester, find.byType(FloatingActionButton));
     await _tap(tester, find.text('Photos and videos'));
 
-    expect(
-      find.text("Couldn't upload beach.jpg: Not enough storage space"),
-      findsOneWidget,
-    );
+    await _tap(tester, find.text('1 upload failed'));
+    expect(find.text('Not enough storage space'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1 upload failed'), findsNothing);
   });
 
   testWidgets('creates a folder with a colour and icon', (tester) async {

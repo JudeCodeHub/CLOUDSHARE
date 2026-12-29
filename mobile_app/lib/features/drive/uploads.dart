@@ -1,56 +1,141 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_error.dart';
+import '../auth/current_user.dart';
 import 'drive_contents.dart';
 import 'picked_file.dart';
 import 'upload.dart';
 
-// The file being sent, its place in the batch and how far the batch is
-typedef UploadStatus = ({String name, int number, int total, int percent});
+enum UploadState { waiting, uploading, done, failed }
 
-// Null while nothing is uploading
-class Uploads extends Notifier<UploadStatus?> {
-  @override
-  UploadStatus? build() => null;
+// One file in the queue
+class UploadItem {
+  const UploadItem({
+    required this.id,
+    required this.batch,
+    required this.file,
+    this.folderId,
+    this.status = UploadState.waiting,
+    this.fraction = 0,
+    this.problem,
+    this.isSeen = false,
+  });
 
-  // Sends the files one after another; answers with what to tell the user
-  Future<String> send(List<PickedFile> files, {String? folderId}) async {
-    if (state != null) return 'Wait for the current upload to finish';
+  final int id;
+  // Files added while others were still going share a number
+  final int batch;
+  final PickedFile file;
+  final String? folderId;
+  final UploadState status;
+  // How much has been sent, from 0 to 1
+  final double fraction;
+  final String? problem;
+  // A failure that has been looked at in the list
+  final bool isSeen;
 
-    final upload = ref.read(uploadFileProvider);
-    final allBytes = files.fold(0, (sum, file) => sum + file.size);
-    var bytesBefore = 0;
+  bool get isActive =>
+      status == UploadState.waiting || status == UploadState.uploading;
 
-    var message = files.length == 1
-        ? 'Uploaded ${files.single.name}'
-        : 'Uploaded ${files.length} files';
-
-    for (final (index, file) in files.indexed) {
-      void show(double fraction) {
-        final sent = bytesBefore + fraction * file.size;
-        state = (
-          name: file.name,
-          number: index + 1,
-          total: files.length,
-          percent: allBytes == 0 ? 0 : (sent * 100 / allBytes).floor(),
-        );
-      }
-
-      show(0);
-      try {
-        await upload(file, folderId: folderId, onProgress: show);
-      } on ApiError catch (error) {
-        message = "Couldn't upload ${file.name}: ${error.message}";
-        break;
-      }
-      bytesBefore += file.size;
-    }
-
-    state = null;
-    // Every open screen, as folder counts change too
-    ref.invalidate(driveProvider);
-    return message;
+  UploadItem copyWith({
+    UploadState? status,
+    double? fraction,
+    String? problem,
+    bool? isSeen,
+  }) {
+    return UploadItem(
+      id: id,
+      batch: batch,
+      file: file,
+      folderId: folderId,
+      status: status ?? this.status,
+      fraction: fraction ?? this.fraction,
+      problem: problem ?? this.problem,
+      isSeen: isSeen ?? this.isSeen,
+    );
   }
 }
 
-final uploadsProvider = NotifierProvider<Uploads, UploadStatus?>(Uploads.new);
+// The upload queue; files are sent one at a time, oldest first
+class Uploads extends Notifier<List<UploadItem>> {
+  int _lastId = 0;
+  int _batch = 0;
+  bool _isRunning = false;
+
+  @override
+  List<UploadItem> build() {
+    // Another account starts with an empty queue
+    ref.watch(currentUserProvider.select((user) => user.value?.id));
+    return [];
+  }
+
+  void add(List<PickedFile> files, {String? folderId}) {
+    final isBusy = state.any((item) => item.isActive);
+    if (!isBusy) _batch++;
+    state = [
+      // A new batch clears away what finished before
+      for (final item in state)
+        if (isBusy || item.status != UploadState.done) item,
+      for (final file in files)
+        UploadItem(
+          id: ++_lastId,
+          batch: _batch,
+          file: file,
+          folderId: folderId,
+        ),
+    ];
+    if (!_isRunning) unawaited(_run());
+  }
+
+  void markSeen() {
+    state = [
+      for (final item in state)
+        item.status == UploadState.failed ? item.copyWith(isSeen: true) : item,
+    ];
+  }
+
+  void _change(int id, UploadItem Function(UploadItem) change) {
+    state = [for (final item in state) item.id == id ? change(item) : item];
+  }
+
+  Future<void> _run() async {
+    _isRunning = true;
+    while (true) {
+      final item = state
+          .where((item) => item.status == UploadState.waiting)
+          .firstOrNull;
+      if (item == null) break;
+
+      _change(item.id, (it) => it.copyWith(status: UploadState.uploading));
+      try {
+        await ref.read(uploadFileProvider)(
+          item.file,
+          folderId: item.folderId,
+          onProgress: (fraction) =>
+              _change(item.id, (it) => it.copyWith(fraction: fraction)),
+        );
+        _change(item.id, (it) => it.copyWith(status: UploadState.done));
+      } on ApiError catch (error) {
+        _fail(item.id, error.message);
+      } on FileSystemException {
+        _fail(item.id, "The file couldn't be read");
+      }
+    }
+    _isRunning = false;
+    // Every open screen, as folder counts change too
+    ref.invalidate(driveProvider);
+  }
+
+  void _fail(int id, String problem) {
+    _change(
+      id,
+      (it) => it.copyWith(status: UploadState.failed, problem: problem),
+    );
+  }
+}
+
+final uploadsProvider = NotifierProvider<Uploads, List<UploadItem>>(
+  Uploads.new,
+);

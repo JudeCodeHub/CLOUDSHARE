@@ -26,7 +26,7 @@ class FileRow extends StatelessWidget {
           dimension: 40,
           child: Thumbnail(
             file: file,
-            fallback: _KindTile(FileKind.of(file.mimeType)),
+            fallback: KindTile(FileKind.of(file.mimeType)),
           ),
         ),
       ),
@@ -41,26 +41,6 @@ class FileRow extends StatelessWidget {
         style: theme.textTheme.bodySmall,
       ),
       onTap: onTap,
-    );
-  }
-}
-
-class _KindTile extends StatelessWidget {
-  const _KindTile(this.kind);
-
-  final FileKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: kind.color.withValues(alpha: 0.12),
-        border: Border.all(color: kind.color.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(kind.icon, size: 20, color: kind.color),
     );
   }
 }
