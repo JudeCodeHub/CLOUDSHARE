@@ -66,6 +66,15 @@ class _FakeServer implements HttpClientAdapter {
       'size': 10,
       'created_at': '2026-12-01T10:00:00.000Z',
     };
+    if (options.path == '/files/a1/preview') {
+      return ResponseBody.fromString(
+        jsonEncode({'preview_url': 'p', 'download_url': 'd'}),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     // The path of the folder two levels down
     if (options.path == '/folders/f1') {
       return ResponseBody.fromString(
@@ -171,6 +180,26 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('notes.pdf'), findsOneWidget);
+  });
+
+  testWidgets('opens a file, then says when it cannot be reached', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+
+    await tester.tap(find.text('notes.pdf'));
+    await tester.pumpAndSettle();
+    expect(titled('notes.pdf'), findsOneWidget);
+    expect(find.text('No preview for this file'), findsOneWidget);
+    expect(find.text('PDF · 10 B'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    server.isOffline = true;
+    await tester.tap(find.text('notes.pdf'));
+    await tester.pumpAndSettle();
+    expect(find.text('No connection'), findsOneWidget);
   });
 
   testWidgets('says when there is no connection', (tester) async {
