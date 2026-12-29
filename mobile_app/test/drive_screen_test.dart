@@ -31,6 +31,7 @@ class _FakeServer implements HttpClientAdapter {
   final asked = <String>[];
   final renamed = <Object?>[];
   final moved = <Object?>[];
+  final trashed = <String>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -60,6 +61,10 @@ class _FakeServer implements HttpClientAdapter {
     }
     if (options.path == '/items/move') {
       moved.add(options.data);
+      return ResponseBody.fromString('{}', 200);
+    }
+    if (options.path == '/items/trash' || options.path == '/items/restore') {
+      trashed.add('${options.path} ${jsonEncode(options.data)}');
       return ResponseBody.fromString('{}', 200);
     }
     final folder = {
@@ -325,6 +330,22 @@ void main() {
         'target_folder': 'f1',
       },
     ]);
+  });
+
+  testWidgets('moves a file to Trash, then undoes it', (tester) async {
+    final server = _FakeServer();
+    await _open(tester, server);
+    await tester.tap(find.byTooltip('More for notes.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to Trash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moved to Trash'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restored'), findsOneWidget);
+    const items = '{"folder_ids":[],"file_ids":["a1"]}';
+    expect(server.trashed, ['/items/trash $items', '/items/restore $items']);
   });
 
   testWidgets('says when there is no connection', (tester) async {
