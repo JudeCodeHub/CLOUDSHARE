@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
+import '../../core/api_error.dart';
+import '../../widgets/overlays.dart';
 import '../../widgets/state_views.dart';
 import 'breadcrumbs.dart';
 import 'drive_contents.dart';
@@ -31,6 +33,8 @@ class DriveScreen extends ConsumerWidget {
         bottom: id == null ? null : Breadcrumbs(path: path),
       ),
       body: drive.when(
+        // A failed refresh keeps showing what was already there
+        skipError: drive.hasValue,
         loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           message: '$error',
@@ -39,21 +43,49 @@ class DriveScreen extends ConsumerWidget {
             if (id != null) ref.invalidate(folderPathProvider(id));
           },
         ),
-        data: (contents) => contents.isEmpty
-            ? EmptyView(
-                icon: LucideIcons.cloudUpload,
-                title: folderId == null
-                    ? 'Your drive is empty'
-                    : 'This folder is empty',
-                message: 'Tap + to add your first file or folder.',
-              )
-            : _list(context, contents),
+        data: (contents) => RefreshIndicator(
+          onRefresh: () => _refresh(context, ref),
+          child: contents.isEmpty ? _empty() : _list(context, contents),
+        ),
       ),
+    );
+  }
+
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    final id = folderId;
+    // The folder may have been renamed or moved
+    if (id != null) ref.invalidate(folderPathProvider(id));
+    try {
+      ref.invalidate(driveProvider(id));
+      await ref.read(driveProvider(id).future);
+    } on ApiError catch (error) {
+      if (context.mounted) showMessage(context, error.message);
+    }
+  }
+
+  // Fills the screen, so that it can be pulled too
+  Widget _empty() {
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyView(
+            icon: LucideIcons.cloudUpload,
+            title: folderId == null
+                ? 'Your drive is empty'
+                : 'This folder is empty',
+            message: 'Tap + to add your first file or folder.',
+          ),
+        ),
+      ],
     );
   }
 
   Widget _list(BuildContext context, DriveContents contents) {
     return CustomScrollView(
+      // Can be pulled even when everything fits on the screen
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (contents.folders.isNotEmpty) ...[
           const _Heading('Folders'),

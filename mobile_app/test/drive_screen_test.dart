@@ -175,4 +175,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(titled('My Drive'), findsOneWidget);
   });
+
+  testWidgets('pulling down loads again, and keeps the list if it fails', (
+    tester,
+  ) async {
+    final server = _FakeServer()..isEmpty = true;
+    await _open(tester, server);
+
+    Future<void> pull() async {
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    server.isEmpty = false;
+    await pull();
+    expect(find.text('notes.pdf'), findsOneWidget);
+
+    server.isBroken = true;
+    await pull();
+    expect(find.text('notes.pdf'), findsOneWidget);
+    expect(find.text('Something went wrong'), findsOneWidget);
+  });
 }
