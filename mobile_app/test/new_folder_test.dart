@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -80,6 +81,7 @@ Future<void> _open(
   List<PickedFile> picked = const [],
   List<String>? uploaded,
   ApiError? uploadError,
+  Completer<void>? uploadGate,
 }) async {
   final api = createApiClient(CookieJar())..httpClientAdapter = server;
   await tester.pumpWidget(
@@ -88,7 +90,13 @@ Future<void> _open(
         apiClientProvider.overrideWithValue(api),
         currentUserProvider.overrideWithBuild((ref, _) => _user),
         pickFilesProvider.overrideWithValue(() async => picked),
-        uploadFileProvider.overrideWithValue((file, {folderId}) async {
+        uploadFileProvider.overrideWithValue((
+          file, {
+          folderId,
+          onProgress,
+        }) async {
+          onProgress?.call(0.5);
+          await uploadGate?.future;
           if (uploadError != null) throw uploadError;
           uploaded?.add('${file.name} in $folderId');
         }),
@@ -152,6 +160,33 @@ void main() {
 
     expect(uploaded, ['a.pdf in f1', 'b.pdf in f1']);
     expect(find.text('Uploaded 2 files'), findsOneWidget);
+  });
+
+  testWidgets('shows how far the upload is', (tester) async {
+    final gate = Completer<void>();
+    await _open(
+      tester,
+      _FakeServer(),
+      uploadGate: gate,
+      picked: [
+        (name: 'a.pdf', path: '/a.pdf', size: 10),
+        (name: 'b.pdf', path: '/b.pdf', size: 10),
+      ],
+    );
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Upload files'));
+
+    expect(find.text('Uploading 1 of 2'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+
+    // Only one batch at a time
+    await _tap(tester, find.byType(FloatingActionButton));
+    await _tap(tester, find.text('Upload files'));
+    expect(find.text('Wait for the current upload to finish'), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Uploading 1 of 2'), findsNothing);
   });
 
   testWidgets('says why a photo could not be uploaded', (tester) async {
