@@ -15,6 +15,7 @@ import 'file_row.dart';
 import 'file_tile.dart';
 import 'folder_card.dart';
 import 'folder_path.dart';
+import 'preview_screen.dart';
 import 'sort_order.dart';
 import 'view_choice.dart';
 
@@ -166,7 +167,10 @@ class DriveScreen extends ConsumerWidget {
       // One extra row under the files while there are more
       itemCount: contents.files.length + (contents.hasMore ? 1 : 0),
       itemBuilder: (context, index) => index < contents.files.length
-          ? FileRow(file: contents.files[index])
+          ? FileRow(
+              file: contents.files[index],
+              onTap: () => openPreview(context, contents.files[index]),
+            )
           : _more(ref, contents),
     );
   }
@@ -187,8 +191,10 @@ class DriveScreen extends ConsumerWidget {
             mainAxisExtent: FileTile.heightFor(context),
           ),
           itemCount: contents.files.length,
-          itemBuilder: (context, index) =>
-              FileTile(file: contents.files[index]),
+          itemBuilder: (context, index) => FileTile(
+            file: contents.files[index],
+            onTap: () => openPreview(context, contents.files[index]),
+          ),
         ),
       ),
       if (contents.hasMore) SliverToBoxAdapter(child: _more(ref, contents)),
