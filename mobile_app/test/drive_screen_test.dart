@@ -203,6 +203,22 @@ void main() {
     expect(find.text('No connection'), findsOneWidget);
   });
 
+  testWidgets('offers actions for a file and a folder', (tester) async {
+    await _open(tester, _FakeServer());
+
+    await tester.tap(find.byTooltip('More for notes.pdf'));
+    await tester.pumpAndSettle();
+    expect(find.text('Download'), findsOneWidget);
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renaming comes soon'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More for University'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move to Trash'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
+  });
+
   testWidgets('says when there is no connection', (tester) async {
     final server = _FakeServer()..isOffline = true;
     await _open(tester, server);

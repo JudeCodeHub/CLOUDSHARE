@@ -15,6 +15,7 @@ import 'file_row.dart';
 import 'file_tile.dart';
 import 'folder_card.dart';
 import 'folder_path.dart';
+import 'item_actions.dart';
 import 'preview_screen.dart';
 import 'sort_order.dart';
 import 'view_choice.dart';
@@ -169,6 +170,7 @@ class DriveScreen extends ConsumerWidget {
       itemBuilder: (context, index) => index < contents.files.length
           ? FileRow(
               file: contents.files[index],
+              onMore: () => showFileActions(context, contents.files[index]),
               onTap: () => openPreview(
                 context,
                 contents.files[index],
@@ -197,6 +199,7 @@ class DriveScreen extends ConsumerWidget {
           itemCount: contents.files.length,
           itemBuilder: (context, index) => FileTile(
             file: contents.files[index],
+            onMore: () => showFileActions(context, contents.files[index]),
             onTap: () => openPreview(
               context,
               contents.files[index],
@@ -288,6 +291,8 @@ class DriveScreen extends ConsumerWidget {
               itemCount: contents.folders.length,
               itemBuilder: (context, index) => FolderCard(
                 folder: contents.folders[index],
+                onMore: () =>
+                    showFolderActions(context, contents.folders[index]),
                 onTap: () {
                   final folder = contents.folders[index];
                   context.push(Routes.folder(folder.id), extra: folder.name);

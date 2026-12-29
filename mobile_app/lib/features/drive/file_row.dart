@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -7,10 +8,12 @@ import 'thumbnails.dart';
 
 // One file in a list: its icon, name, size and date
 class FileRow extends StatelessWidget {
-  const FileRow({super.key, required this.file, this.onTap});
+  const FileRow({super.key, required this.file, this.onTap, this.onMore});
 
   final DriveFile file;
   final VoidCallback? onTap;
+  // Opens the file's actions; without it there is no button
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +43,14 @@ class FileRow extends StatelessWidget {
         '${formatSize(file.size)} · ${formatDate(file.createdAt)}',
         style: theme.textTheme.bodySmall,
       ),
+      trailing: onMore == null
+          ? null
+          : IconButton(
+              tooltip: 'More for ${file.name}',
+              icon: const Icon(LucideIcons.ellipsisVertical, size: 19),
+              onPressed: onMore,
+            ),
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
       onTap: onTap,
     );
   }
