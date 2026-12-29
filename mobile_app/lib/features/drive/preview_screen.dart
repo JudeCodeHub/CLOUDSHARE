@@ -11,6 +11,7 @@ import 'image_preview.dart';
 import 'media_preview.dart';
 import 'pdf_preview.dart';
 import 'preview_link.dart';
+import 'text_preview.dart';
 
 // SVG is a drawing that Flutter's image widget can't read
 bool _isPicture(DriveFile file) =>
@@ -124,6 +125,10 @@ class _FilePreview extends ConsumerWidget {
         FileKind.video => MediaPreview(url: link.previewUrl),
         FileKind.audio => MediaPreview(url: link.previewUrl, isAudio: true),
         FileKind.pdf => PdfPreview(fileId: file.id, url: link.previewUrl),
+        _ when isTextFile(file.mimeType) => TextPreview(
+          fileId: file.id,
+          url: link.previewUrl,
+        ),
         _ => _noPreview(),
       },
     );
