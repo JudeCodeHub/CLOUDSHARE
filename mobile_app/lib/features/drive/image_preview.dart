@@ -21,10 +21,17 @@ final previewImageProvider = Provider<PreviewImage>((ref) {
 
 // A picture that can be pinched or double tapped to zoom
 class ImagePreview extends ConsumerStatefulWidget {
-  const ImagePreview({super.key, required this.file, required this.url});
+  const ImagePreview({
+    super.key,
+    required this.file,
+    required this.url,
+    this.onHeld,
+  });
 
   final DriveFile file;
   final String url;
+  // True while zoomed or pinching, when a drag must not turn the page
+  final ValueChanged<bool>? onHeld;
 
   @override
   ConsumerState<ImagePreview> createState() => _ImagePreviewState();
@@ -37,6 +44,26 @@ class _ImagePreviewState extends ConsumerState<ImagePreview> {
   Offset _tapped = Offset.zero;
   // Goes up to load the picture again after a failure
   int _attempt = 0;
+  int _fingers = 0;
+  bool _isHeld = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _zoom.addListener(_checkHeld);
+  }
+
+  void _checkHeld() {
+    final isHeld = _fingers > 1 || _zoom.value.getMaxScaleOnAxis() > 1.01;
+    if (isHeld == _isHeld) return;
+    _isHeld = isHeld;
+    widget.onHeld?.call(isHeld);
+  }
+
+  void _countFinger(int change) {
+    _fingers += change;
+    _checkHeld();
+  }
 
   @override
   void dispose() {
@@ -60,28 +87,33 @@ class _ImagePreviewState extends ConsumerState<ImagePreview> {
   Widget build(BuildContext context) {
     final image = ref.watch(previewImageProvider)(widget.file, widget.url);
 
-    return GestureDetector(
-      onDoubleTapDown: (details) => _tapped = details.localPosition,
-      onDoubleTap: _doubleTap,
-      child: InteractiveViewer(
-        transformationController: _zoom,
-        maxScale: 5,
-        child: SizedBox.expand(
-          child: Image(
-            key: ValueKey(_attempt),
-            image: image,
-            fit: BoxFit.contain,
-            semanticLabel: widget.file.name,
-            frameBuilder: (context, child, frame, wasLoaded) =>
-                wasLoaded || frame != null ? child : const LoadingView(),
-            errorBuilder: (context, error, stackTrace) => ErrorView(
-              icon: LucideIcons.imageOff,
-              title: "Couldn't show this picture",
-              message: 'Check your internet, then try again.',
-              onRetry: () {
-                unawaited(image.evict());
-                setState(() => _attempt++);
-              },
+    return Listener(
+      onPointerDown: (_) => _countFinger(1),
+      onPointerUp: (_) => _countFinger(-1),
+      onPointerCancel: (_) => _countFinger(-1),
+      child: GestureDetector(
+        onDoubleTapDown: (details) => _tapped = details.localPosition,
+        onDoubleTap: _doubleTap,
+        child: InteractiveViewer(
+          transformationController: _zoom,
+          maxScale: 5,
+          child: SizedBox.expand(
+            child: Image(
+              key: ValueKey(_attempt),
+              image: image,
+              fit: BoxFit.contain,
+              semanticLabel: widget.file.name,
+              frameBuilder: (context, child, frame, wasLoaded) =>
+                  wasLoaded || frame != null ? child : const LoadingView(),
+              errorBuilder: (context, error, stackTrace) => ErrorView(
+                icon: LucideIcons.imageOff,
+                title: "Couldn't show this picture",
+                message: 'Check your internet, then try again.',
+                onRetry: () {
+                  unawaited(image.evict());
+                  setState(() => _attempt++);
+                },
+              ),
             ),
           ),
         ),
